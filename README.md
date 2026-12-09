@@ -3,7 +3,7 @@
 A small web game for grade 5–6 students about the tradeoffs in electric vehicle design. In table groups, students first do **two challenges** and then design **their own car**:
 
 - **Challenge 1: Pizza delivery 🍕.** Priya needs a cheap car that uses little energy and has room for pizza bags.
-- **Challenge 2: Camping trip 🏕️.** It unlocks after Challenge 1. The Okafor family needs 5 seats, room for bags, a long range, and to tow their boat up a mountain.
+- **Challenge 2: Camping trip 🏕️.** It unlocks after Challenge 1. The Charles family needs 5 seats, room for bags, a long range, and to tow their boat up a mountain.
 - **Our own car ⭐.** It unlocks after Challenge 2.
 
 In a challenge, the game gives the customer's story and targets. For their own car, the students choose. Each one has four steps:

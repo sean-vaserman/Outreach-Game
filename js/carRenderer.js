@@ -467,10 +467,10 @@ export function carBottomSvg(design) {
   ${planWheels(g)}
   <rect x="${f1(bx)}" y="${f1(by)}" width="${f1(battL)}" height="${f1(bw)}" rx="6" fill="#15803d" stroke="${INK}" stroke-width="2.5"/>
   ${modules}
-  <text x="${f1(bx + battL / 2)}" y="${cy + 6}" font-size="17" font-weight="800" text-anchor="middle" fill="#fff" stroke="#0b3d1d" stroke-width="4" paint-order="stroke" font-family="system-ui, Arial, sans-serif">${car.kwh} kWh</text>
   ${cables}
   ${driveUnitSvg(front, cy, size, -1)}
   ${rearM ? driveUnitSvg(g.axleR, cy, size, 1) : ''}
+  <text x="${f1(bx + battL / 2)}" y="${cy + 6}" font-size="17" font-weight="800" text-anchor="middle" fill="#fff" stroke="#0b3d1d" stroke-width="4" paint-order="stroke" font-family="system-ui, Arial, sans-serif">${car.kwh} kWh</text>
 </g>`;
 }
 

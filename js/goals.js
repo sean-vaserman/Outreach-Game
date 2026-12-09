@@ -131,8 +131,8 @@ export const CHALLENGES = [
     targets: { cost: 4, kwhPerKm: 4, suitcases: 3, range: 2, accel: 1 },
   },
   {
-    id: 'camping', icon: '🏕️', name: 'Camping trip', tab: 'Camping', who: 'The Okafor family', customer: 'The Okafor family (2 parents and 3 kids)',
-    profile: 'The Okafors go camping in the mountains every summer. They need a seat for all 5 of them, room for their bags, and they want to tow their boat up the mountain to the lake. It\'s a long drive with few chargers, so the car has to go far without using too much energy. They can spend up to $70,000.',
+    id: 'camping', icon: '🏕️', name: 'Camping trip', tab: 'Camping', who: 'The Charles family', customer: 'The Charles family (2 parents and 3 kids)',
+    profile: 'The Charles family goes camping in the mountains every summer. They need a seat for all 5 of them, room for their bags, and they want to tow their boat up the mountain to the lake. It\'s a long drive with few chargers, so the car has to go far without using too much energy. They can spend up to $70,000.',
     targets: { seats: 3, suitcases: 3, tow: 4, range: 3, cost: 2, kwhPerKm: 2 },
   },
 ];

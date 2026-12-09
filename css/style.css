@@ -234,6 +234,7 @@ input[type="color"] {
 .tc td { padding: .1rem .2rem; border-top: 1px solid #2a2a2a; white-space: nowrap; }
 .tc td.goal { color: var(--yellow); }
 .tc td.now { text-align: right; }
+.tc td.now .mark { display: inline-block; width: 1.1em; text-align: center; }
 .tc .stars { font-size: .85rem; letter-spacing: 0; }
 .tc tr.off td { color: #888; }
 .target-card .mini { margin: .1rem 0 0; font-size: .8rem; }

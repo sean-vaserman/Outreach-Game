@@ -235,7 +235,8 @@ function renderTargetCard(car) {
     let now = '<span class="q" title="Test the car to find out">?</span>';
     if (v !== null) {
       const st = starsFor(m, v);
-      now = `${starsHtml(st)}${t ? ` <span class="${st >= t ? 'ok' : 'no'}">${st >= t ? '✓' : '✗'}</span>` : ''}`;
+      // the ✓/✗ always takes the same space (empty when there's no target) so the stars line up
+      now = `${starsHtml(st)}<span class="mark ${t ? (st >= t ? 'ok' : 'no') : ''}">${t ? (st >= t ? '✓' : '✗') : ''}</span>`;
     }
     return `<tr class="${t ? '' : 'off'}"><td>${m.icon} ${m.label}</td><td class="goal">${t ? starsHtml(t) : '<span class="q">none</span>'}</td><td class="now">${now}</td></tr>`;
   }).join('');
@@ -390,6 +391,9 @@ function renderResults() {
   <p class="verdict ${chk.total && chk.met === chk.total ? 'ok' : 'no'}">${verdictText(chk)}</p>
   ${s.keptUp ? '' : '<p class="bad">🐢 Your car could not keep up with traffic!</p>'}`;
   $('#hints').innerHTML = makeHints(r, activeTargets()).map((h) => `<li>${h}</li>`).join('');
+  // Nothing missed (or no targets): there's nothing to explain, so the hints are just cool facts.
+  const missedAny = chk.met < chk.total || !s.keptUp;
+  $('#hints-title').textContent = missedAny ? '💡 Why?' : '💡 Did you know?';
   renderCompare();
 }
 
