@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Design Your EV</title>
-  <meta name="description" content="Plan an electric car for someone, build it, and test how fast it is, how much energy it uses, how far it goes and how much it costs.">
+  <meta name="description" content="Plan an electric car for someone, build it, and test its speed, energy use, range, price, room and towing.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111'/%3E%3Cpath d='M18 4 8 18h7l-2 10 11-15h-7z' fill='%23FFBD38'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -23,6 +23,7 @@
   </header>
 
   <nav class="steps" id="steps" aria-label="Steps">
+    <div class="missions" id="missions" aria-label="Challenges"></div>
     <button data-go="view-plan"><span class="num">1</span> Plan</button>
     <span class="arrow">→</span>
     <button data-go="view-design"><span class="num">2</span> Build</button>
@@ -36,20 +37,35 @@
     <!-- ============ STEP 1: PLAN ============ -->
     <section id="view-plan" class="view">
       <div class="plan-left">
-        <div class="panel">
-          <h2>👥 Who is your car for?</h2>
-          <textarea id="who-for" rows="2" maxlength="200" placeholder="Our car is for..."></textarea>
-          <p class="mini">Ideas: a big family that goes camping · a pizza delivery driver · a student with not much money · someone who loves going fast</p>
+        <!-- a challenge: we give the customer and their targets -->
+        <div id="plan-challenge">
+          <div class="panel customer">
+            <h2 id="cust-title"></h2>
+            <p class="cust-who">👤 <b id="cust-who"></b> <span id="cust-done" class="ok" hidden>✓ Done!</span></p>
+            <p id="cust-profile"></p>
+          </div>
+          <div class="panel">
+            <h2>🎯 <span id="cust-name"></span>'s targets <span class="mini">Build a car that hits all of them!</span></h2>
+            <div id="cust-targets" class="targets"></div>
+            <p class="mini" id="cust-free"></p>
+          </div>
         </div>
-        <div class="panel">
-          <h2>🎯 Our targets</h2>
-          <p class="mini">What does this person need? Move the sliders to set your goals.</p>
-          <div id="target-sliders"></div>
+        <!-- our own car: they choose who it's for and the targets -->
+        <div id="plan-own" hidden>
+          <div class="panel">
+            <h2>👥 Who is your car for?</h2>
+            <textarea id="who-for" rows="2" maxlength="200" placeholder="Our car is for..."></textarea>
+            <p class="mini">Ideas: a nurse who drives at night · a soccer team carpool · someone who loves going fast</p>
+          </div>
+          <div class="panel">
+            <h2>🎯 Our targets <span class="mini">More stars = harder. ✕ = we don't mind.</span></h2>
+            <div id="targets" class="targets"></div>
+          </div>
         </div>
       </div>
       <div class="plan-right">
         <h2>🏆 Record cars</h2>
-        <p class="mini">Engineers built these cars to be the very best at <b>one</b> thing. Look at what they are bad at!</p>
+        <p class="mini">Engineers built each of these cars to be the very best at <b>one</b> thing (in yellow). Look at what they are bad at!</p>
         <div id="records" class="records"></div>
         <button id="to-build" class="big-btn">Next: build our car →</button>
       </div>
@@ -58,32 +74,62 @@
     <!-- ============ STEP 2: BUILD ============ -->
     <section id="view-design" class="view" hidden>
       <aside class="controls">
-        <div class="step">
-          <h2><span class="num">1</span> Body</h2>
-          <div id="chassis-opts" class="cards"></div>
+        <div class="tabs" role="tablist">
+          <button role="tab" data-tab="body"><span class="num">A</span> Body</button>
+          <button role="tab" data-tab="power"><span class="num">B</span> Power</button>
+          <button role="tab" data-tab="looks"><span class="num">C</span> Looks</button>
         </div>
-        <div class="step">
-          <h2><span class="num">2</span> Motor size</h2>
-          <div id="motor-opts" class="seg"></div>
+
+        <div class="tab-panel" data-panel="body">
+          <div class="step"><h3>Size</h3><div id="size-opts" class="cards4"></div></div>
+          <div class="step"><h3>Type</h3><div id="type-opts" class="seg"></div></div>
+          <div class="step"><h3>Shape <output id="drag-out"></output></h3><div id="shape-opts" class="seg"></div></div>
+          <div class="step">
+            <h3>Seats <output id="seats-out"></output></h3>
+            <input type="range" id="seats" step="1" aria-label="Number of seats">
+            <p class="mini" id="seats-note"></p>
+          </div>
+          <button class="next-tab" data-next="power">Next: power →</button>
         </div>
-        <div class="step">
-          <h2><span class="num">3</span> How many motors?</h2>
-          <div id="drive-opts" class="seg"></div>
+
+        <div class="tab-panel" data-panel="power" hidden>
+          <div class="step"><h3>Motor size</h3><div id="motor-opts" class="seg"></div></div>
+          <div class="step"><h3>How many motors?</h3><div id="drive-opts" class="seg"></div></div>
+          <div class="step">
+            <h3>Battery size <output id="battery-out"></output></h3>
+            <input type="range" id="battery" aria-label="Battery size in kWh">
+            <p class="mini" id="battery-note"></p>
+          </div>
+          <div class="stat" id="power-stat"></div>
+          <button class="next-tab" data-next="looks">Next: looks →</button>
+        </div>
+
+        <div class="tab-panel" data-panel="looks" hidden>
+          <p class="mini">Looks don't change how the car drives. Have fun!</p>
+          <div class="step">
+            <h3>Main colour</h3>
+            <div class="colour-row"><input type="color" id="color" aria-label="Main colour"><div class="swatches" data-for="color"></div></div>
+          </div>
+          <div class="step">
+            <h3>Accent colour</h3>
+            <div class="colour-row"><input type="color" id="accent" aria-label="Accent colour"><div class="swatches" data-for="accent"></div></div>
+          </div>
+          <div class="step"><h3>Wheels</h3><div id="wheel-opts" class="wheel-opts"></div></div>
         </div>
       </aside>
 
       <div class="stage">
         <div class="stage-left">
           <div class="car-box">
-            <svg id="car-preview" viewBox="0 50 600 200" role="img" aria-label="Your car"></svg>
-            <div class="car-key"><span class="k-batt"></span> battery <span class="k-mot"></span> motor</div>
-          </div>
-          <div class="sliders">
-            <div class="step">
-              <h2><span class="num">4</span> Battery size <output id="battery-out"></output></h2>
-              <input type="range" id="battery" aria-label="Battery size in kWh">
-              <p class="mini" id="battery-note"></p>
+            <span class="view-label">Side</span>
+            <svg id="car-side" viewBox="0 55 600 190" role="img" aria-label="Our car from the side"></svg>
+            <div class="plan-views">
+              <div><span class="view-label">From above: seats and suitcases</span>
+                <svg id="car-top" viewBox="10 10 580 200" role="img" aria-label="Our car from above"></svg></div>
+              <div><span class="view-label">From below: battery and motors</span>
+                <svg id="car-bottom" viewBox="10 10 580 200" role="img" aria-label="Our car from below"></svg></div>
             </div>
+            <div class="car-key"></div>
           </div>
           <div class="warnings" id="warnings" aria-live="polite"></div>
         </div>
@@ -101,11 +147,11 @@
     <section id="view-track" class="view" hidden>
       <div class="track-top">
         <div>
-          <h2 id="track-title">Test 1 of 2</h2>
+          <h2 id="track-title">Test 1 of 3</h2>
           <p id="track-sub"></p>
         </div>
         <ol class="test-steps">
-          <li>⚡ 0–100 km/h</li><li>🍃 Energy test</li>
+          <li>🏎️ Speed</li><li>🍃 Energy</li><li>🔗 Towing</li>
         </ol>
         <div class="skip">
           <button id="skip-btn" class="ghost">Skip ▶▶</button>
@@ -119,12 +165,12 @@
       </div>
       <div class="hud">
         <svg id="speedo" viewBox="8 8 184 184" aria-hidden="true"></svg>
-        <div class="hud-box"><span>⏱️ Time</span><b id="hud-time">0</b></div>
-        <div class="hud-box"><span>📏 Distance</span><b id="hud-dist">0</b></div>
-        <div class="hud-box"><span>⚡ Energy used</span><b id="hud-energy">0</b></div>
-        <div class="hud-box"><span>🔋 Battery left</span><b id="hud-battery">100%</b>
-          <div class="batt"><div id="hud-battery-fill"></div></div></div>
-        <div class="hud-box" id="hud-signal-box" hidden><span>🚦 Light</span><div id="hud-signal" class="green"><i></i><i></i></div></div>
+        <div class="hud-box" data-k="0"><span></span><b></b><div class="batt" hidden><div></div></div></div>
+        <div class="hud-box" data-k="1"><span></span><b></b><div class="batt" hidden><div></div></div></div>
+        <div class="hud-box" data-k="2"><span></span><b></b><div class="batt" hidden><div></div></div></div>
+        <div class="hud-box" data-k="3"><span></span><b></b><div class="batt" hidden><div></div></div></div>
+        <div class="hud-box" id="hud-limit" hidden><span>Speed limit</span>
+          <div class="limit-sign"><small>SPEED<br>LIMIT</small><b id="hud-limit-num">60</b></div></div>
       </div>
     </section>
 
@@ -142,10 +188,11 @@
       </div>
       <div class="results-right">
         <div class="btn-row">
-          <button id="save-btn" class="big-btn">💾 This is our final car</button>
-          <button id="back-btn" class="ghost">🔧 Change our car</button>
+          <button id="next-mission" class="big-btn next-mission" hidden></button>
+          <button id="save-btn" class="big-btn" title="Save this as our final car (for printing)">💾 Final car</button>
+          <button id="back-btn" class="ghost">🔧 Change car</button>
           <button id="retest-btn" class="ghost">🔁 Test again</button>
-          <button id="targets-btn" class="ghost">🎯 Change targets</button>
+          <button id="targets-btn" class="ghost">🎯 Targets</button>
         </div>
         <h3>🚗 Our car vs. the record cars</h3>
         <div id="compare"></div>
@@ -160,19 +207,23 @@
 <dialog id="help-dialog">
   <h2 tabindex="-1" autofocus>How to play</h2>
   <ol>
-    <li><b>Plan:</b> decide who your car is for. Set targets for speed, energy, range and price.</li>
-    <li><b>Build:</b> pick a body, a motor size, 1 or 2 motors, and a battery size.</li>
-    <li><b>Test:</b> press <b>🏁 Test our car!</b> and watch it drive.</li>
+    <li><b>Start with 2 challenges</b> (top left). Read about the customer and their targets, then build a car that hits every target.</li>
+    <li>After both challenges, design <b>your own car</b>: decide who it's for and give each target 0 to 5 stars. More stars = a harder target.</li>
+    <li><b>Build:</b> pick a body, seats, motors and a battery. Then make it look cool!</li>
+    <li><b>Test:</b> press <b>🏁 Test our car!</b> and watch 3 tests.</li>
     <li><b>Results:</b> did your car hit your targets? Change it and test again!</li>
-    <li>When you are happy, press <b>💾 This is our final car</b> and print it.</li>
+    <li>When you are happy, press <b>💾 Final car</b> and print it.</li>
   </ol>
   <h3>Words to know</h3>
   <dl>
+    <dt>Acceleration</dt><dd>How fast a car speeds up. We time it from 0 to 100 km/h. Fewer seconds = quicker.</dd>
+    <dt>Top speed</dt><dd>The fastest the car can go.</dd>
     <dt>kWh (kilowatt-hour)</dt><dd>An amount of energy. A battery stores kWh, like a gas tank stores fuel.</dd>
     <dt>kW (kilowatt)</dt><dd>Power: how fast energy can be used. More kW = faster speed-up.</dd>
     <dt>kWh/km</dt><dd>How much energy the car uses to go 1 km. Smaller is better.</dd>
     <dt>Range</dt><dd>How far the car can go on a full battery.</dd>
-    <dt>Drag</dt><dd>The air pushing back on the car. Smooth cars have low drag.</dd>
+    <dt>Drag</dt><dd>The air pushing back on the car. 1 = slips through the air, 10 = like pushing a wall.</dd>
+    <dt>Towing</dt><dd>Pulling a trailer behind the car.</dd>
     <dt>Tradeoff</dt><dd>Giving up some of one thing to get more of another.</dd>
   </dl>
   <p class="mini">Engineers use computer models like this one to test cars before they build them.</p>
