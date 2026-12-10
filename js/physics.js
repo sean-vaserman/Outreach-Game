@@ -5,7 +5,7 @@
 // =============================================================================
 import {
   SIZES, BODIES, SHAPES, MOTORS, DRIVES, DRAG, SEAT, BATTERY, TIRES, VEHICLE, TOW, TOW_LEVELS,
-  WHEEL_STYLES, DEFAULT_DESIGN,
+  WHEEL_STYLES, DEFAULT_DESIGN, TIGHT_FIT,
 } from './data.js';
 import { DRIVE } from './cycles.js';
 import { cabinLayout } from './layout.js';
@@ -21,6 +21,13 @@ export const findDrive = (id) => DRIVES.find((d) => d.id === id) ?? DRIVES[0];
 export function batteryCost(kwh) {
   const over = Math.max(0, kwh - BATTERY.bigPackStart);
   return BATTERY.baseCost + BATTERY.costPerKwh * kwh + BATTERY.bigPackCost * over * over;
+}
+
+/** Extra cost of squeezing a big battery or large motors into a small body. */
+export function tightFitCost(size, kwh, motor, nMotors) {
+  const over = Math.max(0, kwh - size.roomyKwh);
+  const motorExtra = motor.id === 'large' ? nMotors * size.largeMotor : 0;
+  return TIGHT_FIT.kwhCost * over * over + motorExtra;
 }
 
 function tireCostEach(size) {
@@ -109,6 +116,7 @@ export function buildVehicle(input) {
     seats: design.seats * SEAT.cost,
     motors: nMotors * motor.cost,
     battery: batteryCost(kwh),
+    fit: tightFitCost(findSize(body.size), kwh, motor, nMotors),
   };
   const totalCost = Object.values(cost).reduce((a, b) => a + b, 0);
 
@@ -360,6 +368,7 @@ export function summarize(r) {
     tow: r.tow.level,
     towKg: r.tow.maxKg,
     mass: r.car.totalMass,
+    body: r.car.body.id,
     keptUp: r.drive.keptUp && r.accel.reached,
   };
 }

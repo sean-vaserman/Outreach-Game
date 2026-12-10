@@ -4,7 +4,11 @@ A small web game for grade 5–6 students about the tradeoffs in electric vehicl
 
 - **Challenge 1: Pizza delivery 🍕.** Priya needs a cheap car that uses little energy and has room for pizza bags.
 - **Challenge 2: Camping trip 🏕️.** It unlocks after Challenge 1. The Charles family needs 5 seats, room for bags, a long range, and to tow their boat up a mountain.
-- **Our own car ⭐.** It unlocks after Challenge 2.
+- **Our own car ⭐.** It unlocks after Challenge 2. It counts as done when all their targets are hit, or when they press **💾 Final car**.
+- **🏆 10 bonus challenges.** They unlock after the main activity, one at a time, and get harder from 1 to 10:
+  - First car, Construction site, Taxi, Delivery van, Soccer team, Track day, Mountain guide, Horse farm, Road trip, and the Do-it-all car.
+  - Their targets are exact numbers (e.g. "≤ $35,000") instead of stars, and some need a certain body (a builder needs a pickup).
+  - Each was tuned by testing every possible car. Bonus 1 is won by about 190 cars and Bonus 10 by 6, always in more than one kind of car.
 
 In a challenge, the game gives the customer's story and targets. For their own car, the students choose. Each one has four steps:
 
@@ -103,7 +107,12 @@ This is a single point-mass, longitudinal model: a very stripped-down version of
 
 **Mass and price**
 - **Mass** = body (with its wheels) + seats (20 kg each) + motors + battery (6.5 kg/kWh + 20 kg) + 75 kg driver.
-- **Price** = body + shape (curvy +$1,500, boxy +$0, sporty +$4,000) + seats ($500 each) + motors + battery. The battery costs $1,500 + $140/kWh, plus $4 × (kWh − 100)² above 100 kWh.
+- **Price** = body + shape (boxy +$0, curvy +$1,500, sporty +$9,000) + seats ($500 each) + motors + battery + tight fit.
+  - The battery costs $1,500 + $140/kWh, plus $4 × (kWh − 100)² above 100 kWh.
+  - **Tight fit:** squeezing big parts into a small body needs special parts and cooling.
+    - Battery: each size has a "roomy" size: 2-door 45 kWh, mid-size 70, full-size 110, cargo 160. Above it, the car costs $12 × (kWh over)² more.
+    - Large motors: each one costs +$5,000 in a 2-door and +$2,500 in a mid-size car.
+    - So the fastest car (sporty coupe, 2 large motors, 100 kWh) costs about $102,000.
 
 **Body choices**
 - **Seats and rows:** the first row holds 2. More seats need a second row, and the full-size SUV and the van can add a third. Each extra row lowers the biggest battery that fits and the number of suitcases.

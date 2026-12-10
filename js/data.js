@@ -7,12 +7,16 @@
 // =============================================================================
 
 // Size classes (first choice in the Body tab)
+//   roomyKwh   = a battery up to this size fits easily. Bigger ones must be squeezed in with
+//                special parts and extra cooling: TIGHT_FIT.kwhCost x (kWh over roomyKwh)^2 dollars.
+//   largeMotor = extra $ for each large motor (squeezing it in, stronger mounts and cooling)
 export const SIZES = [
-  { id: 'small',   name: '2-door',    blurb: 'Small and light' },
-  { id: 'mid',     name: 'Mid-size',  blurb: 'A family car' },
-  { id: 'full',    name: 'Full-size', blurb: 'Big and roomy' },
-  { id: 'utility', name: 'Cargo',     blurb: 'Built to carry lots' },
+  { id: 'small',   name: '2-door',    blurb: 'Small and light',     roomyKwh: 45,  largeMotor: 5000 },
+  { id: 'mid',     name: 'Mid-size',  blurb: 'A family car',        roomyKwh: 70,  largeMotor: 2500 },
+  { id: 'full',    name: 'Full-size', blurb: 'Big and roomy',       roomyKwh: 110, largeMotor: 0 },
+  { id: 'utility', name: 'Cargo',     blurb: 'Built to carry lots', roomyKwh: 160, largeMotor: 0 },
 ];
+export const TIGHT_FIT = { kwhCost: 12 }; // $ x (kWh over roomy)^2
 
 // Car bodies. Each size class has two types.
 //   mass, cost  = body with its 4 wheels (no seats, motors or battery), kg and $
@@ -45,7 +49,7 @@ export const BODIES = [
 export const SHAPES = [
   { id: 'boxy',   name: 'Boxy',   drag: +1, cost: 0,    blurb: 'Simple and cheap' },
   { id: 'curvy',  name: 'Curvy',  drag: -1, cost: 1500, blurb: 'Smooth and round' },
-  { id: 'sporty', name: 'Sporty', drag: -2, cost: 4000, blurb: 'Low and sleek' },
+  { id: 'sporty', name: 'Sporty', drag: -2, cost: 9000, blurb: 'Low and sleek' },
 ];
 
 // Drag number (1-10) -> CdA (drag coefficient x frontal area, m^2)

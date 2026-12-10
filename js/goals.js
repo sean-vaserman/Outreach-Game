@@ -1,7 +1,7 @@
 // =============================================================================
 //  TARGETS (0-5 STARS), RECORD CARS, HINTS AND SAVING
 // =============================================================================
-import { TOW_LEVELS, DEFAULT_DESIGN } from './data.js';
+import { TOW_LEVELS, DEFAULT_DESIGN, BODIES, SIZES } from './data.js';
 import { runAllTests, summarize } from './physics.js';
 import { RECORD_DESIGNS } from './records.js';
 
@@ -104,17 +104,58 @@ export function clampTargets(t) {
   return out;
 }
 
+// A target is either a number of stars (0-5, 0 = no target) or an exact value: { v: 27000 }.
+// Bonus challenges use exact values. targets.bodies (optional) = the bodies the customer accepts.
+
+/** The number a result must reach for this target, or null if there is no target. */
+export function goalValue(m, t) {
+  if (t && typeof t === 'object') return t.v;
+  return t > 0 ? m.levels[t - 1][0] : null;
+}
+
+/** Short goal text: "≤ $27,000", "≥ 5 people", "🛥️ Boat". */
+export function goalShort(m, t) {
+  const v = goalValue(m, t);
+  if (v === null) return '';
+  if (m.id === 'tow') return `${TOW_LEVELS[v].icon} ${TOW_LEVELS[v].name}`;
+  return `${m.low ? '≤' : '≥'} ${m.fmt(v)}`;
+}
+
+/** Goal in words, for a challenge's Plan screen. */
+export function goalLong(m, t) {
+  if (t && typeof t === 'object') return m.goal(t.v);
+  return levelText(m, t);
+}
+
+// The "body" requirement looks like a target in tables.
+export const BODY_REQ = {
+  id: 'body', icon: '🚙', label: 'Body', what: 'The kind of car the customer needs',
+  fmt: (id) => bodyName(id),
+};
+export function bodyName(id) {
+  const b = BODIES.find((x) => x.id === id);
+  if (!b) return id;
+  const size = SIZES.find((s) => s.id === b.size).name;
+  return b.size === 'mid' || b.size === 'full' ? `${size.toLowerCase()} ${b.name}` : b.name.toLowerCase();
+}
+export const bodyList = (ids) => ids.map(bodyName).join(' or ');
+
 /**
- * Does a car meet each target? A target is met when the car earns at least that many stars.
- * Targets with 0 stars don't count.
+ * Does a car meet each target? Star targets: the car must earn at least that many stars.
+ * Value targets: the result must be at least as good as the number. Targets of 0 stars don't count.
  */
 export function checkTargets(summary, targets) {
   const list = METRICS.map((m) => {
     const value = summary[m.id];
     const stars = starsFor(m, value);
     const target = targets[m.id] ?? 0;
-    return { metric: m, value, stars, target, active: target > 0, ok: stars >= target };
+    const gv = goalValue(m, target);
+    const ok = gv === null || (m.low ? value <= gv + 1e-9 : value >= gv - 1e-9);
+    return { metric: m, value, stars, target, active: gv !== null, ok };
   });
+  if (targets.bodies?.length) {
+    list.push({ metric: BODY_REQ, value: summary.body, stars: null, target: targets.bodies, active: true, ok: targets.bodies.includes(summary.body) });
+  }
   const active = list.filter((x) => x.active);
   return { list, met: active.filter((x) => x.ok).length, total: active.length };
 }
@@ -137,9 +178,73 @@ export const CHALLENGES = [
   },
 ];
 
-/** A challenge's targets with every target filled in (0 = doesn't matter). */
+// ---------- bonus challenges (level select) ----------
+// They unlock after the main activity (both challenges + our own car), one after another.
+// Harder: exact numbers instead of stars, and some customers need a certain body.
+// Each was checked by testing every possible car (tests/physics.test.js): each one can be won,
+// in more than one way, and they get harder (fewer winning cars) from 1 to 10.
+const v = (x) => ({ v: x });
+export const BONUS = [
+  {
+    id: 'b1', icon: '🎓', name: 'First car', who: 'Mia', customer: 'Mia, a university student',
+    profile: 'Mia just got her licence. She doesn\'t have much money. She drives to class and her part-time job, and visits her parents in the next city on weekends, so it has to go a fair way on a charge. It can\'t be painfully slow.',
+    targets: { cost: v(35000), range: v(250), accel: v(12) },
+  },
+  {
+    id: 'b2', icon: '🏗️', name: 'Construction site', who: 'Marco', customer: 'Marco, a builder',
+    profile: 'Marco builds houses. He needs a pickup truck with room for his tools and lumber, and he tows a dirt bike up the hill to get around the building site. The site is far out of town.',
+    targets: { bodies: ['pickup'], suitcases: v(16), tow: v(2), range: v(350), cost: v(60000) },
+  },
+  {
+    id: 'b3', icon: '🚕', name: 'Taxi', who: 'Sam', customer: 'Sam, a taxi driver',
+    profile: 'Sam drives a taxi all day long. The car needs room for 4 riders plus Sam, and space for luggage from the airport. Every kWh costs Sam money, so it has to use little energy.',
+    targets: { seats: v(5), suitcases: v(6), kwhPerKm: v(0.16), range: v(300), cost: v(50000) },
+  },
+  {
+    id: 'b4', icon: '📦', name: 'Delivery van', who: 'Dana', customer: 'Dana, who delivers packages',
+    profile: 'Dana drives a delivery van with hundreds of stops a day. The van must carry as many boxes as 25 suitcases, drive a long route on one charge, and not use too much energy.',
+    targets: { bodies: ['van'], suitcases: v(25), range: v(350), kwhPerKm: v(0.2), cost: v(60000) },
+  },
+  {
+    id: 'b5', icon: '⚽', name: 'Soccer team', who: 'Coach Rosa', customer: 'Coach Rosa and her soccer team',
+    profile: 'Coach Rosa drives 7 players to games all over the province. Everyone has a sports bag, and some tournaments are far away. The team has a small budget.',
+    targets: { seats: v(8), suitcases: v(9), range: v(450), cost: v(65000) },
+  },
+  {
+    id: 'b6', icon: '🏁', name: 'Track day', who: 'Leo', customer: 'Leo, a race fan',
+    profile: 'Leo wants a car for track days: super quick off the line and a very high top speed. He has a big budget, but not an unlimited one. Watch out: squeezing big parts into a small car costs a lot!',
+    targets: { accel: v(4), topSpeed: v(300), cost: v(90000) },
+  },
+  {
+    id: 'b7', icon: '🏔️', name: 'Mountain guide', who: 'Kai', customer: 'Kai, a mountain guide',
+    profile: 'Kai takes groups of hikers deep into the mountains. He needs an SUV with 7 seats and room for packs, that can tow the group\'s boat up steep roads, far from any charger.',
+    targets: { bodies: ['fullsuv', 'midsuv'], seats: v(7), suitcases: v(5), tow: v(4), range: v(390), cost: v(85000) },
+  },
+  {
+    id: 'b8', icon: '🐴', name: 'Horse farm', who: 'Grace', customer: 'Grace, who runs a horse farm',
+    profile: 'Grace pulls a big horse trailer (as heavy as an RV) to shows. She needs a pickup or a van with room for 5. It must be quick to get up to highway speed, and the shows are far away.',
+    targets: { bodies: ['pickup', 'van'], tow: v(5), seats: v(5), accel: v(5.5), range: v(500), cost: v(90000) },
+  },
+  {
+    id: 'b9', icon: '🗺️', name: 'Road trip', who: 'Ana and Raj', plural: true, customer: 'Ana and Raj, who love road trips',
+    profile: 'Ana and Raj drive across the country every summer. They want to go really far between charges, use very little energy, and still pass trucks easily on the highway.',
+    targets: { range: v(600), kwhPerKm: v(0.16), accel: v(8), cost: v(80000) },
+  },
+  {
+    id: 'b10', icon: '🏆', name: 'Do-it-all car', who: 'The Lee family', customer: 'The Lee family',
+    profile: 'The Lees want ONE car that does everything: 5 seats, room for bags, tow their boat, go far, be quick, use little energy, and still not cost a fortune. Is it even possible?',
+    targets: { seats: v(5), suitcases: v(8), tow: v(4), range: v(500), accel: v(5.5), kwhPerKm: v(0.18), cost: v(80000) },
+  },
+];
+BONUS.forEach((b, i) => { b.tab = `Bonus ${i + 1}`; b.bonus = true; });
+
+/** Any challenge (main or bonus) by id. */
+export const findChallenge = (id) => CHALLENGES.find((c) => c.id === id) ?? BONUS.find((c) => c.id === id) ?? null;
+
+/** A challenge's targets with every target filled in (0 = doesn't matter), plus allowed bodies. */
 export function challengeTargets(ch) {
-  return { ...Object.fromEntries(METRICS.map((m) => [m.id, 0])), ...ch.targets };
+  const { bodies, ...rest } = ch.targets;
+  return { ...Object.fromEntries(METRICS.map((m) => [m.id, 0])), ...rest, ...(bodies ? { bodies } : {}) };
 }
 
 // ---------- record cars (found by tools/make-records.mjs) ----------
@@ -181,9 +286,14 @@ export function makeHints(results, targets) {
       ? '📏 Your battery is as big as this car can hold. Fewer seats or a bigger body would fit a bigger battery.'
       : '📏 A bigger battery would let your car go farther.');
   }
-  if (missed.has('cost')) h.push('💸 Big batteries, big motors and fancy shapes cost a lot. What can you make smaller?');
+  if (missed.has('cost')) {
+    h.push(car.cost.fit > 0
+      ? `💸 Squeezing big parts into a small car cost you ${money(car.cost.fit)} extra! A bigger body or smaller parts would be cheaper.`
+      : '💸 Big batteries, big motors and fancy shapes cost a lot. What can you make smaller?');
+  }
   if (missed.has('seats')) h.push('👥 You need more seats. Some bodies have room for an extra row.');
   if (missed.has('suitcases')) h.push('🧳 Not enough room for suitcases! Fewer seats or a bigger body gives more space.');
+  if (missed.has('body')) h.unshift(`🚙 This customer needs a ${bodyList(targets.bodies)}. Change the body first!`);
   if (missed.has('tow')) {
     const fail = results.tow.tries[results.tow.tries.length - 1];
     if (fail && fail.why === 'heavy') {
@@ -219,7 +329,7 @@ export function loadSave() {
       s.targets = clampTargets(s.targets);
       if (s.final && !s.finals.own) s.finals.own = s.final; // older saves had one final car
       delete s.final;
-      if (s.mission !== 'own' && !CHALLENGES.some((c) => c.id === s.mission)) s.mission = base.mission;
+      if (s.mission !== 'own' && !findChallenge(s.mission)) s.mission = base.mission;
       return s;
     }
   } catch { /* ignore broken save */ }

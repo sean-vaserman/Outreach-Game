@@ -11,8 +11,8 @@ import {
 import { carSvg, carTopSvg, carBottomSvg, wheelThumb, motorIcon, suitcaseIcon } from './carRenderer.js';
 import { TestTrack } from './testTrack.js';
 import {
-  METRICS, RECORDS, RECORD_INFO, CHALLENGES, challengeTargets, starsFor, starsHtml, levelText, checkTargets,
-  clampTargets, makeHints, loadSave, writeSave, clearSave,
+  METRICS, RECORDS, RECORD_INFO, CHALLENGES, BONUS, findChallenge, challengeTargets, starsFor, starsHtml, levelText,
+  goalValue, goalShort, goalLong, bodyName, bodyList, checkTargets, clampTargets, makeHints, loadSave, writeSave, clearSave,
 } from './goals.js';
 
 const $ = (s) => document.querySelector(s);
@@ -32,33 +32,64 @@ function persist() {
   writeSave(save);
 }
 
-// ---------- missions: 2 challenges (we set the targets), then their own car ----------
-/** The challenge being worked on, or null for "our own car". */
-const challenge = () => CHALLENGES.find((c) => c.id === save.mission) ?? null;
+// ---------- missions ----------
+// Main activity: 2 challenges (we set the targets), then their own car.
+// After that, 10 bonus challenges unlock one by one (level select).
+/** The challenge being worked on (main or bonus), or null for "our own car". */
+const challenge = () => findChallenge(save.mission);
 /** Targets that count right now. */
 const activeTargets = () => (challenge() ? challengeTargets(challenge()) : save.targets);
 /** Who the car is for right now (plain text). */
 const whoText = () => (challenge() ? challenge().customer : save.whoFor);
-/** A mission is open once the one before it is done. "own" comes after the last challenge. */
+/** Every mission in order: challenges, own car, bonus 1-10. */
+const missionIds = () => [...CHALLENGES.map((c) => c.id), 'own', ...BONUS.map((b) => b.id)];
+const mainDone = () => CHALLENGES.every((c) => save.done[c.id]) && !!save.done.own;
+/** A mission is open once the one before it is done. */
 function isUnlocked(id) {
-  const i = CHALLENGES.findIndex((c) => c.id === id);
-  if (i === 0) return true;
-  const before = i > 0 ? CHALLENGES[i - 1] : CHALLENGES[CHALLENGES.length - 1];
-  return !!save.done[before.id];
+  const ids = missionIds();
+  const i = ids.indexOf(id);
+  return i === 0 || (i > 0 && !!save.done[ids[i - 1]]);
 }
-const missionIds = () => [...CHALLENGES.map((c) => c.id), 'own'];
+/** "🍕 Challenge 1: Pizza delivery", "🚕 Bonus 3: Taxi", "⭐ Our own car" */
 function missionLabel(id) {
-  const i = CHALLENGES.findIndex((c) => c.id === id);
-  return i >= 0 ? `${CHALLENGES[i].icon} Challenge ${i + 1}: ${CHALLENGES[i].name}` : '⭐ Our own car';
+  const ch = findChallenge(id);
+  if (!ch) return '⭐ Our own car';
+  return ch.bonus ? `${ch.icon} Bonus ${BONUS.indexOf(ch) + 1}: ${ch.name}` : `${ch.icon} Challenge ${CHALLENGES.indexOf(ch) + 1}: ${ch.name}`;
 }
+const missionShort = (id) => {
+  const ch = findChallenge(id);
+  if (!ch) return 'Our own car';
+  return ch.bonus ? `Bonus ${BONUS.indexOf(ch) + 1}` : `Challenge ${CHALLENGES.indexOf(ch) + 1}`;
+};
 
 function renderMissions() {
-  $('#missions').innerHTML = missionIds().map((id, i) => {
+  const main = [...CHALLENGES.map((c) => c.id), 'own'].map((id, i) => {
     const open = isUnlocked(id);
     const mark = save.done[id] ? ' ✓' : open ? '' : ' 🔒';
     const short = id === 'own' ? '⭐ Our own' : `${CHALLENGES[i].icon} ${i + 1} ${CHALLENGES[i].tab}`;
     return `<button class="mission" data-mission="${id}" aria-pressed="${save.mission === id}" ${open ? '' : 'disabled'}
-      title="${open ? missionLabel(id) : 'Finish the challenge before this one first'}">${short}${mark}</button>`;
+      title="${open ? missionLabel(id) : 'Finish the one before this first'}">${short}${mark}</button>`;
+  });
+  const doneB = BONUS.filter((b) => save.done[b.id]).length;
+  const onBonus = !!challenge()?.bonus;
+  main.push(`<button class="mission bonus-btn" data-levels="1" aria-pressed="${onBonus}" ${mainDone() ? '' : 'disabled'}
+    title="${mainDone() ? 'Pick a bonus challenge' : 'Finish both challenges and our own car to unlock 10 bonus challenges'}">🏆 Bonus ${mainDone() ? `${doneB}/${BONUS.length}` : '🔒'}</button>`);
+  $('#missions').innerHTML = main.join('');
+}
+
+/** Level select: the 10 bonus challenges, harder and harder. */
+function renderLevels() {
+  $('#level-grid').innerHTML = BONUS.map((b, i) => {
+    const open = isUnlocked(b.id);
+    const done = !!save.done[b.id];
+    const dots = Math.ceil((i + 1) / 2);
+    return `<button class="level ${done ? 'done' : ''}" data-mission="${b.id}" ${open ? '' : 'disabled'} aria-pressed="${save.mission === b.id}">
+      <span class="level-num">${done ? '✓' : open ? i + 1 : '🔒'}</span>
+      <span class="level-icon">${b.icon}</span>
+      <b>${b.name}</b>
+      <span class="mini">${esc(b.customer)}</span>
+      <span class="level-diff" title="How hard">${'●'.repeat(dots)}<span class="off">${'●'.repeat(5 - dots)}</span></span>
+    </button>`;
   }).join('');
 }
 
@@ -155,19 +186,30 @@ function renderPlan() {
   $('#plan-challenge').hidden = !ch;
   $('#plan-own').hidden = !!ch;
   if (ch) {
-    const i = CHALLENGES.indexOf(ch);
     const t = challengeTargets(ch);
-    $('#cust-title').textContent = `${ch.icon} Challenge ${i + 1}: ${ch.name}`;
+    $('#cust-title').textContent = missionLabel(ch.id);
     $('#cust-who').textContent = ch.customer;
     $('#cust-profile').textContent = ch.profile;
     $('#cust-done').hidden = !save.done[ch.id];
     $('#cust-name').textContent = ch.who;
-    $('#cust-targets').innerHTML = METRICS.filter((m) => t[m.id] > 0).map((m) => `<div class="tgt fixed">
+    // star targets show stars; bonus targets show the exact number to beat
+    const cards = METRICS.filter((m) => goalValue(m, t[m.id]) !== null).map((m) => {
+      const exact = typeof t[m.id] === 'object';
+      return `<div class="tgt fixed">
         <div class="tgt-head" title="${m.what}">${m.icon} <b>${m.label}</b></div>
-        <div class="stars-big">${starsHtml(t[m.id])}</div>
-        <div class="tgt-text">${levelText(m, t[m.id])}</div>
-      </div>`).join('');
-    const free = METRICS.filter((m) => !t[m.id]).map((m) => m.label.toLowerCase());
+        <div class="stars-big">${exact ? `<span class="exact">${goalShort(m, t[m.id])}</span>` : starsHtml(t[m.id])}</div>
+        <div class="tgt-text">${goalLong(m, t[m.id])}</div>
+      </div>`;
+    });
+    if (t.bodies) {
+      cards.unshift(`<div class="tgt fixed must">
+        <div class="tgt-head">🚙 <b>Body</b></div>
+        <div class="stars-big"><span class="exact">must be</span></div>
+        <div class="tgt-text">${ch.who} needs a ${bodyList(t.bodies)}.</div>
+      </div>`);
+    }
+    $('#cust-targets').innerHTML = cards.join('');
+    const free = METRICS.filter((m) => goalValue(m, t[m.id]) === null).map((m) => m.label.toLowerCase());
     $('#cust-free').textContent = free.length ? `${ch.who} doesn't mind about: ${free.join(', ')}.` : '';
   } else {
     $('#who-for').value = save.whoFor;
@@ -222,27 +264,42 @@ function stackBar(parts, max, colors) {
   return `<div class="stack">${Object.entries(parts).map(([k, v]) =>
     `<span style="width:${Math.min(100, (v / max) * 100)}%;background:${colors[k]}" title="${k}"></span>`).join('')}</div>`;
 }
-const PART_COLORS = { body: '#FFBD38', seats: '#a78bfa', motors: '#3b82f6', battery: '#22c55e', driver: '#f472b6' };
+const PART_COLORS = { body: '#FFBD38', seats: '#a78bfa', motors: '#3b82f6', battery: '#22c55e', driver: '#f472b6', fit: '#ef4444' };
+const PART_NAMES = { body: 'Body', seats: 'Seats', motors: 'Motors', battery: 'Battery', driver: 'Driver', fit: 'Tight fit' };
 
 /** Our targets, with what this car has now. Things that need a test show "?" until it is tested. */
 function renderTargetCard(car) {
   const tested = last && physicsKey(last.design) === physicsKey(design) ? last.summary : null;
   const live = { cost: car.totalCost, seats: car.seats, suitcases: car.suitcases };
   const targets = activeTargets();
-  const rows = METRICS.map((m) => {
+  const counted = new Set(['seats', 'suitcases']); // show the actual number next to the stars
+  const mark = (ok) => `<span class="mark ${ok === null ? '' : ok ? 'ok' : 'no'}">${ok === null ? '' : ok ? '✓' : '✗'}</span>`;
+  let rows = METRICS.map((m) => {
     const t = targets[m.id];
+    const gv = goalValue(m, t);
+    const exact = typeof t === 'object';
     const v = m.id in live ? live[m.id] : tested ? tested[m.id] : null;
     let now = '<span class="q" title="Test the car to find out">?</span>';
     if (v !== null) {
-      const st = starsFor(m, v);
+      const ok = gv === null ? null : (m.low ? v <= gv + 1e-9 : v >= gv - 1e-9);
       // the ✓/✗ always takes the same space (empty when there's no target) so the stars line up
-      now = `${starsHtml(st)}<span class="mark ${t ? (st >= t ? 'ok' : 'no') : ''}">${t ? (st >= t ? '✓' : '✗') : ''}</span>`;
+      now = exact
+        ? `<span class="val">${m.fmt(v)}</span>${mark(ok)}`
+        : `${starsHtml(starsFor(m, v))}${counted.has(m.id) ? ` <span class="num-b">(${v})</span>` : ''}${mark(ok)}`;
     }
-    return `<tr class="${t ? '' : 'off'}"><td>${m.icon} ${m.label}</td><td class="goal">${t ? starsHtml(t) : '<span class="q">none</span>'}</td><td class="now">${now}</td></tr>`;
+    let goal = '<span class="q">none</span>';
+    if (gv !== null) {
+      goal = exact ? `<span class="val">${goalShort(m, t)}</span>` : `${starsHtml(t)}${counted.has(m.id) ? ` <span class="num-b">(${gv})</span>` : ''}`;
+    }
+    return `<tr class="${gv === null ? 'off' : ''}"><td>${m.icon} ${m.label}</td><td class="goal">${goal}</td><td class="now">${now}</td></tr>`;
   }).join('');
+  if (targets.bodies) {
+    rows = `<tr><td>🚙 Body</td><td class="goal"><span class="val">${bodyList(targets.bodies)}</span></td>
+      <td class="now"><span class="val">${bodyName(car.body.id)}</span>${mark(targets.bodies.includes(car.body.id))}</td></tr>${rows}`;
+  }
   const ch = challenge();
   $('#target-card').innerHTML = `
-    <div class="mc-label">${ch ? `${ch.icon} Challenge ${CHALLENGES.indexOf(ch) + 1}: our car is for` : 'Our car is for'}</div>
+    <div class="mc-label">${ch ? missionLabel(ch.id) : 'Our car is for'}</div>
     <p class="who">${whoText() ? esc(whoText()) : '<i>(you haven\'t said yet: go back to Plan)</i>'}</p>
     <table class="tc"><thead><tr><th>Target</th><th>Goal</th><th>Now</th></tr></thead><tbody>${rows}</tbody></table>
     <p class="mini">${tested ? '✓ = hits the target.' : '? = test the car to find out.'}</p>`;
@@ -296,7 +353,8 @@ function renderDesigner() {
   bat.value = design.battery;
   $('#battery-out').textContent = `${design.battery} kWh`;
   $('#battery-note').innerHTML = `Gives up to <b>${Math.round(car.packKw)} kW</b> of power · ${kg(car.mass.battery)} · ${money(batteryCost(design.battery))}.
-    This ${body.name.toLowerCase()} with ${design.seats} seats fits up to <b>${car.maxBattery} kWh</b>.`;
+    This ${body.name.toLowerCase()} with ${design.seats} seats fits up to <b>${car.maxBattery} kWh</b>
+    (up to ${car.size.roomyKwh} kWh fits easily).`;
 
   // looks tab
   $('#color').value = design.color;
@@ -321,13 +379,18 @@ function renderDesigner() {
   $('#stats').innerHTML = `
     <div class="stat"><div class="stat-top"><span>⚖️ Weight</span><b>${kg(car.totalMass)}</b></div>${stackBar(car.mass, 3200, PART_COLORS)}</div>
     <div class="stat"><div class="stat-top"><span>💲 Price</span><b>${money(car.totalCost)}</b></div>${stackBar(car.cost, 100000, PART_COLORS)}</div>
-    <div class="legend">${['body', 'seats', 'motors', 'battery', 'driver'].map((k) => `<span style="--c:${PART_COLORS[k]}">${k[0].toUpperCase() + k.slice(1)}</span>`).join('')}</div>`;
+    <div class="legend">${['body', 'seats', 'motors', 'battery', 'driver', ...(car.cost.fit ? ['fit'] : [])].map((k) => `<span style="--c:${PART_COLORS[k]}">${PART_NAMES[k]}</span>`).join('')}</div>`;
   $('#power-stat').innerHTML = `<div class="stat-top"><span>⚡ Power the car can use</span><b>${Math.round(usable)} kW</b></div>
     <div class="pbar"><span>Motors</span><div><i style="width:${(car.motorKw / pwrMax) * 100}%;background:#3b82f6"></i></div><em>${car.motorKw} kW</em></div>
     <div class="pbar"><span>Battery</span><div><i style="width:${(car.packKw / pwrMax) * 100}%;background:#22c55e"></i></div><em>${Math.round(car.packKw)} kW</em></div>`;
 
   const warn = [];
   if (car.packKw < car.motorKw) warn.push(`Your battery can only give ${Math.round(car.packKw)} kW. Your motors want ${car.motorKw} kW! A bigger battery gives more power.`);
+  if (car.cost.fit > 0) {
+    const what = [car.kwh > car.size.roomyKwh ? `a ${car.kwh} kWh battery` : '', car.motor.id === 'large' && car.size.largeMotor ? `large motors` : '']
+      .filter(Boolean).join(' and ');
+    warn.push(`Squeezing ${what} into a ${car.size.name.toLowerCase()} car needs special parts and cooling: <b>+${money(car.cost.fit)}</b>.`);
+  }
   $('#warnings').innerHTML = warn.map((w) => `<p>⚠️ ${w}</p>`).join('');
 
   persist();
@@ -346,22 +409,46 @@ function hitsFor(s) {
 function verdictText(chk) {
   const ch = challenge();
   if (chk.total === 0) return 'You didn\'t set any targets. Go back to Plan and pick some stars!';
-  if (chk.met === chk.total) return ch ? `🎉 Challenge complete! ${ch.who} loves it!` : `🎉 Our car hits all ${chk.total} targets!`;
+  if (chk.met === chk.total) {
+    if (!ch) return `🎉 Our car hits all ${chk.total} targets!`;
+    const last10 = ch.bonus && BONUS.indexOf(ch) === BONUS.length - 1;
+    return `🎉 Challenge complete! ${ch.who} ${ch.plural ? 'love' : 'loves'} it!${last10 ? ' 🏆 You beat every bonus challenge!' : ''}`;
+  }
   return `Our car hits ${chk.met} of ${chk.total} targets. Change it and test again!`;
 }
 
-/** The button after a finished challenge: on to the next challenge, or to our own car. */
+/** The button after a finished mission: on to the next challenge, our own car, or the next bonus. */
 function renderNextMission(allHit) {
   const btn = $('#next-mission');
-  const ch = challenge();
-  if (!ch || !allHit) { btn.hidden = true; return; }
   const ids = missionIds();
-  const next = ids[ids.indexOf(ch.id) + 1];
+  const next = ids[ids.indexOf(save.mission) + 1];
+  if (!allHit || !next) { btn.hidden = true; return; }
   btn.dataset.mission = next;
-  const i = CHALLENGES.findIndex((c) => c.id === next);
-  btn.textContent = next === 'own' ? '⭐ Next: our own car →' : `${CHALLENGES[i].icon} Next: Challenge ${i + 1} →`;
+  const nc = findChallenge(next);
+  btn.textContent = next === 'own' ? '⭐ Next: our own car →'
+    : nc.bonus && BONUS.indexOf(nc) === 0 ? '🏆 Bonus levels unlocked! →'
+      : `${nc.icon} Next: ${missionShort(next)} →`;
   btn.hidden = false;
 }
+
+/** Our own car counts as done once all its targets are hit (at least one set), or it is saved as final. */
+function markDone(id) {
+  if (save.done[id]) return;
+  save.done[id] = true;
+  persist();
+  renderMissions();
+  if (mainDone() && id === 'own') flash('🏆 10 bonus challenges unlocked!');
+}
+
+/** Target column text: stars, an exact number, or the bodies allowed. */
+function targetCell(x) {
+  if (!x.active) return '<span class="q">no target</span>';
+  if (x.metric.id === 'body') return `<span class="val">${bodyList(x.target)}</span>`;
+  if (typeof x.target === 'object') return `<span class="val">${goalShort(x.metric, x.target)}</span>`;
+  return starsHtml(x.target);
+}
+/** Result column: stars and the number (or the body). */
+const valueCell = (x) => (x.metric.id === 'body' ? `<small>${x.metric.fmt(x.value)}</small>` : `${starsHtml(x.stars)}<small>${x.metric.fmt(x.value)}</small>`);
 
 function renderResults() {
   if (!last) return;
@@ -369,14 +456,10 @@ function renderResults() {
   $('#results-car').innerHTML = carSvg(last.design);
   const ch = challenge();
   $('#results-who').innerHTML = whoText()
-    ? `${ch ? `${ch.icon} <b>Challenge ${CHALLENGES.indexOf(ch) + 1}</b> · ` : ''}Our car is for: <b>${esc(whoText())}</b>` : '';
+    ? `${ch ? `${ch.icon} <b>${missionShort(ch.id)}</b> · ` : ''}Our car is for: <b>${esc(whoText())}</b>` : '';
   const chk = checkTargets(s, activeTargets());
   const allHit = chk.total > 0 && chk.met === chk.total;
-  if (ch && allHit && !save.done[ch.id]) {
-    save.done[ch.id] = true;
-    persist();
-    renderMissions();
-  }
+  if (allHit) markDone(save.mission);
   renderNextMission(allHit);
   $('#targets-btn').textContent = ch ? '👤 Customer' : '🎯 Targets';
   $('#results-table').innerHTML = `<table class="res">
@@ -384,8 +467,8 @@ function renderResults() {
     <tbody>${chk.list.map((x) => `<tr class="${!x.active ? 'off' : x.ok ? 'ok' : 'no'}">
       <td class="ri">${x.metric.icon}</td>
       <td title="${x.metric.what}">${x.metric.label}</td>
-      <td class="rv">${starsHtml(x.stars)}<small>${x.metric.fmt(x.value)}</small></td>
-      <td class="rt">${x.active ? starsHtml(x.target) : '<span class="q">no target</span>'}</td>
+      <td class="rv">${valueCell(x)}</td>
+      <td class="rt">${targetCell(x)}</td>
       <td class="rc">${!x.active ? '' : x.ok ? '✅' : '❌'}</td></tr>`).join('')}</tbody>
   </table>
   <p class="verdict ${chk.total && chk.met === chk.total ? 'ok' : 'no'}">${verdictText(chk)}</p>
@@ -412,6 +495,7 @@ function saveFinal() {
   if (!last) return;
   save.finals[save.mission] = { design: { ...last.design }, summary: last.summary };
   persist();
+  if (save.mission === 'own') markDone('own');
   renderResults();
   flash('Saved as our final car! ✓');
 }
@@ -439,15 +523,20 @@ function buildPrintSheet() {
       <svg viewBox="0 0 600 220">${carBottomSvg(car.design)}</svg></div>
       <p><b>Parts:</b> ${partsText(car.design)} · <b>Weight:</b> ${kg(car.summary.mass)}</p>
       <table class="p-table"><tr><th></th><th>Our car</th><th>Our target</th><th>Hit it?</th></tr>
-      ${chk.list.map((x) => `<tr><td>${x.metric.icon} ${x.metric.label}</td><td>${starsHtml(x.stars)} ${x.metric.fmt(x.value)}</td>
-        <td>${x.active ? `${starsHtml(x.target)} ${levelText(x.metric, x.target).split(' · ')[0]}` : 'no target'}</td>
+      ${chk.list.map((x) => `<tr><td>${x.metric.icon} ${x.metric.label}</td>
+        <td>${x.metric.id === 'body' ? x.metric.fmt(x.value) : `${starsHtml(x.stars)} ${x.metric.fmt(x.value)}`}</td>
+        <td>${!x.active ? 'no target' : x.metric.id === 'body' ? bodyList(x.target)
+          : typeof x.target === 'object' ? goalShort(x.metric, x.target)
+            : `${starsHtml(x.target)} ${levelText(x.metric, x.target).split(' · ')[0]}`}</td>
         <td>${!x.active ? '' : x.ok ? '✅ Yes' : '❌ No'}</td></tr>`).join('')}
       </table>
       <p><b>${verdictText(chk).replace(' Change it and test again!', '')}</b>${final ? '' : ' <i>(last car tested; not saved as final)</i>'}</p>`;
   }
-  const doneList = CHALLENGES.map((c, i) => `${save.done[c.id] ? '✅' : '⬜'} Challenge ${i + 1}: ${c.name}`).join(' &nbsp; ');
+  const doneB = BONUS.filter((b) => save.done[b.id]).length;
+  const doneList = CHALLENGES.map((c, i) => `${save.done[c.id] ? '✅' : '⬜'} Challenge ${i + 1}`).join(' &nbsp; ')
+    + ` &nbsp; ${save.done.own ? '✅' : '⬜'} Our own car${doneB ? ` &nbsp; 🏆 Bonus ${doneB}/${BONUS.length}` : ''}`;
   $('#print-sheet').innerHTML = `
-    <h1>Our Electric Car Design${ch ? ` · ${ch.icon} Challenge ${CHALLENGES.indexOf(ch) + 1}: ${ch.name}` : ''}</h1>
+    <h1>Our Electric Car Design${ch ? ` · ${missionLabel(ch.id)}` : ''}</h1>
     <p><b>Group:</b> ${esc(save.groupName) || '________________'} &nbsp; · &nbsp; <b>Date:</b> ${date} &nbsp; · &nbsp; ${doneList}</p>
     <div class="p-block"><h3>👥 Our car is for</h3><p>${ch ? `<b>${esc(ch.customer)}.</b> ${esc(ch.profile)}` : esc(save.whoFor) || '______________________________________________'}</p></div>
     <div class="p-block"><h3>🚗 Our car</h3>${carBlock}</div>
@@ -508,9 +597,17 @@ function bindEvents() {
   targets.addEventListener('focusout', unpreview);
   $('#to-build').addEventListener('click', () => showView('view-design'));
   $('#missions').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-mission]');
-    if (b && !b.disabled) setMission(b.dataset.mission);
+    const b = e.target.closest('[data-mission], [data-levels]');
+    if (!b || b.disabled || running) return;
+    if (b.dataset.levels) { renderLevels(); $('#levels-dialog').showModal(); } else setMission(b.dataset.mission);
   });
+  $('#level-grid').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-mission]');
+    if (!b || b.disabled) return;
+    $('#levels-dialog').close();
+    setMission(b.dataset.mission);
+  });
+  $('#levels-close').addEventListener('click', () => $('#levels-dialog').close());
   $('#next-mission').addEventListener('click', (e) => setMission(e.currentTarget.dataset.mission));
 
   // build
