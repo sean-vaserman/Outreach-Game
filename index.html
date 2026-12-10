@@ -121,13 +121,14 @@
       <div class="stage">
         <div class="stage-left">
           <div class="car-box">
-            <span class="view-label">Side</span>
-            <svg id="car-side" viewBox="0 55 600 190" role="img" aria-label="Our car from the side"></svg>
+            <!-- three equal slots with the same drawing size, so the car is the same length in every view -->
             <div class="plan-views">
+              <div><span class="view-label">Side</span>
+                <svg id="car-side" viewBox="0 50 600 200" role="img" aria-label="Our car from the side"></svg></div>
               <div><span class="view-label">From above: seats and suitcases</span>
-                <svg id="car-top" viewBox="10 10 580 200" role="img" aria-label="Our car from above"></svg></div>
+                <svg id="car-top" viewBox="0 10 600 200" role="img" aria-label="Our car from above"></svg></div>
               <div><span class="view-label">From below: battery and motors</span>
-                <svg id="car-bottom" viewBox="10 10 580 200" role="img" aria-label="Our car from below"></svg></div>
+                <svg id="car-bottom" viewBox="0 10 600 200" role="img" aria-label="Our car from below"></svg></div>
             </div>
             <div class="car-key"></div>
           </div>
