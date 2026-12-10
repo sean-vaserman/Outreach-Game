@@ -274,7 +274,9 @@ function renderTargetCard(car) {
   const targets = activeTargets();
   // Stars or numbers: a button switches the whole card. Exact (bonus) targets have no stars,
   // so their rows always show numbers.
-  const numbers = save.cardView === 'numbers';
+  // Bonus challenges use exact numbers, so their card always shows numbers (no switch).
+  const isBonus = !!challenge()?.bonus;
+  const numbers = isBonus || save.cardView === 'numbers';
   // short words so the card stays narrow: "sedan", "SUV", "pickup or van"; energy goals have 2 decimals
   const shortBody = (id) => { const n = findBody(id).name; return n === 'SUV' ? n : n.toLowerCase(); };
   const shortBodies = (ids) => [...new Set(ids.map(shortBody))].join(' or ');
@@ -306,7 +308,7 @@ function renderTargetCard(car) {
     <table class="tc"><thead><tr><th>Target</th><th>Goal</th><th>Now</th></tr></thead><tbody>${rows}</tbody></table>
     <div class="tc-foot">
       <span class="mini">${tested ? '✓ = hits the target.' : '? = test the car to find out.'}</span>
-      <button type="button" class="view-toggle" id="card-view" aria-pressed="${numbers}">${numbers ? '⭐ Show stars' : '🔢 Show numbers'}</button>
+      ${isBonus ? '' : `<button type="button" class="view-toggle" id="card-view" aria-pressed="${numbers}">${numbers ? '⭐ Show stars' : '🔢 Show numbers'}</button>`}
     </div>`;
 }
 
