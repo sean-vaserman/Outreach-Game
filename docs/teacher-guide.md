@@ -21,6 +21,8 @@ Engineers design a car for a certain kind of driver. They can't make a car that 
 | 5 min | **Share.** Each winning car is saved automatically (a better one can be saved with **💾 Save this car**). Groups print and tell the class who their car is for and what they gave up. |
 | Extra | **🏆 Bonus challenges.** Fast groups unlock 10 harder customers (top left, after "Our own car"). The targets are exact numbers and some customers need a certain body. Great for early finishers or a second session. |
 
+In Challenge 1, pulsing buttons show groups what to click next, and in every new challenge the car is built one step at a time (size, type, shape, seats, then motors and battery). If a group presses Test with a target already showing ✗, the game asks "Are you sure?". That's a good moment to ask what they could change.
+
 The challenge buttons are at the top left (🍕 1 Pizza, 🏕️ 2 Camping, ⭐ Our own). A green **Next** button appears on the Results screen when a challenge is done.
 
 **About the challenges:** about 3 of every 100 possible cars win each one, in 15 or more different combinations of body, motor size and number of motors. Groups won't stumble on a winner by luck, but there is more than one right answer. If a group is stuck, ask: "Which target are you missing? Which part of the car changes that number?"

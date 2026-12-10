@@ -324,7 +324,8 @@ export function suitcaseIcon() {
  * View from above: seats and suitcases.
  * Drawing space 600 x 220, car centred on y = 110, facing right.
  */
-export function carTopSvg(design) {
+export function carTopSvg(design, opts = {}) {
+  // opts.seats === false: an empty cabin (while building, before the seats are picked)
   const car = buildVehicle(design);
   const d = car.design;
   const g = shaped(d.body, d.shape, car.rows.length, car.body.tire);
@@ -386,8 +387,7 @@ export function carTopSvg(design) {
   <path d="${outline}" fill="none" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
   ${inside}
   ${planWheels(g)}
-  ${bags}
-  ${seats}
+  ${opts.seats === false ? '' : `${bags}${seats}`}
 </g>`;
 }
 
@@ -425,8 +425,10 @@ export function motorIcon() {
 /**
  * View from below: the battery pack in the floor, the motors on the axles,
  * the orange high-voltage cables and the axles. Drawing space 600 x 220.
+ * opts.motors: how many motors to draw (while building: 0 until a motor is picked)
+ * opts.battery: draw the battery (while building: not until its size is picked)
  */
-export function carBottomSvg(design) {
+export function carBottomSvg(design, opts = {}) {
   const car = buildVehicle(design);
   const d = car.design;
   const g = shaped(d.body, d.shape, car.rows.length, car.body.tire);
@@ -455,10 +457,12 @@ export function carBottomSvg(design) {
   for (let c = 0; c < cols; c++) for (let rr = 0; rr < 3; rr++) {
     modules += `<rect x="${f1(bx + 4 + c * mw + 1)}" y="${f1(by + 4 + rr * mh + 1)}" width="${f1(mw - 2)}" height="${f1(mh - 2)}" rx="2" fill="#2fd36b" stroke="#14532d" stroke-width="1.2"/>`;
   }
-  const front = g.axleF, rearM = car.nMotors > 1;
+  const nShown = opts.motors ?? car.nMotors;
+  const showBatt = opts.battery !== false;
+  const front = g.axleF, frontM = nShown > 0, rearM = nShown > 1;
   // high-voltage cables run straight from the battery to each motor's plug (plugs face the battery)
   const cables = `<g stroke="#ff8a00" stroke-width="4" fill="none" stroke-linecap="round">
-      <path d="M ${f1(bx + battL)} ${cy} L ${f1(front - size.d / 2 - 12)} ${cy}"/>
+      ${frontM ? `<path d="M ${f1(bx + battL)} ${cy} L ${f1(front - size.d / 2 - 12)} ${cy}"/>` : ''}
       ${rearM ? `<path d="M ${f1(bx)} ${cy} L ${f1(g.axleR + size.d / 2 + 12)} ${cy}"/>` : ''}
     </g>`;
 
@@ -468,15 +472,15 @@ export function carBottomSvg(design) {
   <path d="${outline}" fill="${d.color}"/>
   <g clip-path="url(#${id})"><rect x="${g.rear + 10}" y="${cy - hw + 9}" width="${g.front - g.rear - 20}" height="${2 * (hw - 9)}" rx="18" fill="#2d2f33"/></g>
   <path d="${outline}" fill="none" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
-  ${axle(g.axleF, true)}
+  ${axle(g.axleF, frontM)}
   ${axle(g.axleR, rearM)}
   ${planWheels(g)}
-  <rect x="${f1(bx)}" y="${f1(by)}" width="${f1(battL)}" height="${f1(bw)}" rx="6" fill="#15803d" stroke="${INK}" stroke-width="2.5"/>
+  ${showBatt ? `<rect x="${f1(bx)}" y="${f1(by)}" width="${f1(battL)}" height="${f1(bw)}" rx="6" fill="#15803d" stroke="${INK}" stroke-width="2.5"/>
   ${modules}
-  ${cables}
-  ${driveUnitSvg(front, cy, size, -1)}
+  ${cables}` : ''}
+  ${frontM ? driveUnitSvg(front, cy, size, -1) : ''}
   ${rearM ? driveUnitSvg(g.axleR, cy, size, 1) : ''}
-  <text x="${f1(bx + battL / 2)}" y="${cy + 6}" font-size="17" font-weight="800" text-anchor="middle" fill="#fff" stroke="#0b3d1d" stroke-width="4" paint-order="stroke" font-family="system-ui, Arial, sans-serif">${car.kwh} kWh</text>
+  ${showBatt ? `<text x="${f1(bx + battL / 2)}" y="${cy + 6}" font-size="17" font-weight="800" text-anchor="middle" fill="#fff" stroke="#0b3d1d" stroke-width="4" paint-order="stroke" font-family="system-ui, Arial, sans-serif">${car.kwh} kWh</text>` : ''}
 </g>`;
 }
 

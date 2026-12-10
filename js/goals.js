@@ -321,11 +321,13 @@ export function loadSave() {
   const base = {
     groupName: '', whoFor: '', targets: defaultTargets(), design: null,
     mission: CHALLENGES[0].id, done: {}, finals: {},
+    picks: {}, // guided build: what has been picked so far in this challenge (null = all of it)
   };
   try {
     const raw = JSON.parse(localStorage.getItem(KEY));
     if (raw && typeof raw === 'object') {
       const s = { ...base, ...raw };
+      if (!('picks' in raw)) s.picks = null; // saved before the guided build: the car is already built
       s.targets = clampTargets(s.targets);
       if (s.final && !s.finals.own) s.finals.own = s.final; // older saves had one final car
       delete s.final;

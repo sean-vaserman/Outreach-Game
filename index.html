@@ -81,27 +81,28 @@
         </div>
 
         <div class="tab-panel" data-panel="body">
-          <div class="step"><h3>Size</h3><div id="size-opts" class="cards4"></div></div>
-          <div class="step"><h3>Type</h3><div id="type-opts" class="seg"></div></div>
-          <div class="step"><h3>Shape <output id="drag-out"></output></h3><div id="shape-opts" class="seg"></div></div>
-          <div class="step">
+          <!-- In a new challenge each step appears after the one before it is picked -->
+          <div class="step" id="step-size"><h3>Size</h3><div id="size-opts" class="cards4"></div></div>
+          <div class="step" id="step-type"><h3>Type</h3><div id="type-opts" class="seg"></div></div>
+          <div class="step" id="step-shape"><h3>Shape <output id="drag-out"></output></h3><div id="shape-opts" class="seg"></div></div>
+          <div class="step" id="step-seats">
             <h3>Seats <output id="seats-out"></output></h3>
             <input type="range" id="seats" step="1" aria-label="Number of seats">
             <p class="mini" id="seats-note"></p>
           </div>
-          <button class="next-tab" data-next="power">Next: power →</button>
+          <button class="next-tab" id="next-power" data-next="power">Next: power →</button>
         </div>
 
         <div class="tab-panel" data-panel="power" hidden>
-          <div class="step"><h3>Motor size</h3><div id="motor-opts" class="seg"></div></div>
-          <div class="step"><h3>How many motors?</h3><div id="drive-opts" class="seg"></div></div>
-          <div class="step">
+          <div class="step" id="step-motor"><h3>Motor size</h3><div id="motor-opts" class="seg"></div></div>
+          <div class="step" id="step-drive"><h3>How many motors?</h3><div id="drive-opts" class="seg"></div></div>
+          <div class="step" id="step-battery">
             <h3>Battery size <output id="battery-out"></output></h3>
             <input type="range" id="battery" aria-label="Battery size in kWh">
             <p class="mini" id="battery-note"></p>
           </div>
           <div class="stat" id="power-stat"></div>
-          <button class="next-tab" data-next="looks">Next: looks →</button>
+          <button class="next-tab" id="next-looks" data-next="looks">Next: looks →</button>
         </div>
 
         <div class="tab-panel" data-panel="looks" hidden>
@@ -115,12 +116,15 @@
             <div class="colour-row"><input type="color" id="accent" aria-label="Accent colour"><div class="swatches" data-for="accent"></div></div>
           </div>
           <div class="step"><h3>Wheels</h3><div id="wheel-opts" class="wheel-opts"></div></div>
+          <p class="looks-done">Happy with how it looks? Press <b>🏁 Test our car!</b></p>
         </div>
       </aside>
 
       <div class="stage">
         <div class="stage-left">
           <div class="car-box">
+            <!-- before a size, type and shape are picked: what to do, step by step -->
+            <div id="build-guide" class="build-guide" hidden></div>
             <!-- three equal slots with the same drawing size, so the car is the same length in every view -->
             <div class="plan-views">
               <div><span class="view-label">Side</span>
@@ -205,6 +209,15 @@
 
 <div id="toast" hidden></div>
 <div id="print-sheet"></div>
+
+<dialog id="check-dialog" class="check-dialog">
+  <h2 id="check-title"></h2>
+  <div id="check-body"></div>
+  <div class="btn-row">
+    <button id="check-back" class="big-btn"></button>
+    <button id="check-go" class="ghost"></button>
+  </div>
+</dialog>
 
 <dialog id="levels-dialog" class="levels-dialog">
   <h2>🏆 Bonus challenges</h2>

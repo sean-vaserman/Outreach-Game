@@ -103,6 +103,12 @@ function setMission(id) {
     design = fixDesign(saved.design);
     const results = runAllTests(design);
     last = { design: { ...design }, results, summary: summarize(results) };
+    save.picks = null; // a saved car is already built
+  } else {
+    // a new challenge: build the car step by step, starting on the Body tab with nothing picked
+    save.picks = {};
+    last = null;
+    setTab('body');
   }
   persist();
   renderMissions();
@@ -120,6 +126,7 @@ function showView(id) {
     if (b.dataset.go === 'view-results') b.disabled = !last;
   });
   if (id === 'view-design') renderDesigner();
+  else updateGuide();
 }
 
 /** "Sporty mid-size sedan · 5 seats · 2 large motors · 90 kWh" */
@@ -266,6 +273,52 @@ function setTab(name) {
   tab = name;
   $$('.tabs [data-tab]').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === name));
   $$('.tab-panel').forEach((p) => { p.hidden = p.dataset.panel !== name; });
+  updateGuide();
+}
+
+// ---------- guided build ----------
+// In a new challenge nothing is picked. Each step shows up after the one before it is picked,
+// and stays until the next new challenge. save.picks = null means everything is picked.
+const BODY_STEPS = ['size', 'type', 'shape', 'seats'];
+const POWER_STEPS = ['motor', 'drive', 'battery'];
+const STEP_NAMES = { size: 'a size', type: 'a type', shape: 'a shape', seats: 'the seats', motor: 'a motor size', drive: 'how many motors', battery: 'a battery size' };
+const picked = (k) => !save.picks || !!save.picks[k];
+const bodyDone = () => BODY_STEPS.every(picked);
+const powerDone = () => POWER_STEPS.every(picked);
+const buildDone = () => bodyDone() && powerDone();
+function pick(k) {
+  if (save.picks) save.picks[k] = true;
+}
+let cardFailing = []; // targets showing ✗ on the target card right now
+
+/**
+ * Slowly pulsing hints, only in the first challenge: what to click next.
+ * The test button only pulses when the car is built and no target shows ✗.
+ */
+function updateGuide() {
+  $$('.pulse').forEach((el) => el.classList.remove('pulse'));
+  if (save.mission !== CHALLENGES[0].id) return;
+  const add = (...sels) => sels.forEach((s) => $(s)?.classList.add('pulse'));
+  const view = document.body.dataset.view;
+  if (view === 'view-plan') { add('#to-build'); return; }
+  if (view === 'view-results') { add($('#next-mission').hidden ? '#back-btn' : '#next-mission'); return; }
+  if (view !== 'view-design') return;
+  if (buildDone() && cardFailing.length === 0) add('#run-btn');
+  const nextBody = BODY_STEPS.find((k) => !picked(k));
+  const nextPower = POWER_STEPS.find((k) => !picked(k));
+  const optsFor = { size: '#size-opts', type: '#type-opts', shape: '#shape-opts', motor: '#motor-opts', drive: '#drive-opts' };
+  if (tab === 'body') {
+    if (nextBody) add(optsFor[nextBody]); // (the seats slider has its own pulsing ring)
+    else if (nextPower) add('#next-power');
+  } else if (tab === 'power') {
+    if (nextBody) add('[data-tab="body"]');
+    else if (nextPower) add(optsFor[nextPower]);
+    else if (cardFailing.length === 0) add('#next-looks');
+  } else if (tab === 'looks') {
+    if (nextBody) add('[data-tab="body"]');
+    if (nextPower) add('[data-tab="power"]');
+    if (!nextBody && !nextPower && cardFailing.length) add('[data-tab="body"]', '[data-tab="power"]');
+  }
 }
 
 function stackBar(parts, max, colors) {
@@ -278,8 +331,12 @@ const PART_NAMES = { body: 'Body', seats: 'Seats', motors: 'Motors', battery: 'B
 /** Our targets, with what this car has now. Things that need a test show "?" until it is tested. */
 function renderTargetCard(car) {
   const tested = last && physicsKey(last.design) === physicsKey(design) ? last.summary : null;
-  const live = { cost: car.totalCost, seats: car.seats, suitcases: car.suitcases };
+  // numbers we know without testing, once that part of the car has been picked
+  const live = {};
+  if (buildDone()) live.cost = car.totalCost;
+  if (picked('seats')) { live.seats = car.seats; live.suitcases = car.suitcases; }
   const targets = activeTargets();
+  const failing = [];
   // Stars or numbers: a button switches the whole card. Exact (bonus) targets have no stars,
   // so their rows always show numbers.
   // Bonus challenges use exact numbers, so their card always shows numbers (no switch).
@@ -298,6 +355,7 @@ function renderTargetCard(car) {
     let now = '<span class="q" title="Test the car to find out">?</span>';
     if (v !== null) {
       const ok = gv === null ? null : (m.low ? v <= gv + 1e-9 : v >= gv - 1e-9);
+      if (ok === false) failing.push(m.label);
       // the ✓/✗ always takes the same space (empty when there's no target) so things line up
       now = `${asNumber ? `<span class="val">${m.fmt(v)}</span>` : starsHtml(starsFor(m, v))}${mark(ok)}`;
     }
@@ -306,9 +364,12 @@ function renderTargetCard(car) {
     return `<tr class="${gv === null ? 'off' : ''}"><td>${m.icon} ${m.label}</td><td class="goal">${goal}</td><td class="now">${now}</td></tr>`;
   }).join('');
   if (targets.bodies) {
+    const okBody = targets.bodies.includes(car.body.id);
+    if (picked('type') && !okBody) failing.unshift('Body');
     rows = `<tr><td>🚙 Body</td><td class="goal"><span class="val">${shortBodies(targets.bodies)}</span></td>
-      <td class="now"><span class="val">${shortBody(car.body.id)}</span>${mark(targets.bodies.includes(car.body.id))}</td></tr>${rows}`;
+      <td class="now">${picked('type') ? `<span class="val">${shortBody(car.body.id)}</span>${mark(okBody)}` : '<span class="q">?</span><span class="mark"></span>'}</td></tr>${rows}`;
   }
+  cardFailing = failing;
   const ch = challenge();
   $('#target-card').innerHTML = `
     <div class="mc-label">${ch ? missionLabel(ch.id) : 'Our car is for'}</div>
@@ -321,30 +382,38 @@ function renderTargetCard(car) {
 }
 
 function renderDesigner() {
+  // While building step by step, the sliders start at the bottom until they are touched.
+  if (!picked('seats')) design.seats = 1;
+  if (!picked('battery')) design.battery = BATTERY.min;
   design = fixDesign(design);
   const car = buildVehicle(design);
   const body = car.body;
+  const picks = BODY_STEPS.concat(POWER_STEPS).map((k) => (picked(k) ? 1 : 0)).join('');
 
   // Pictures that only depend on the body, seats and looks are redrawn only when those change
   // (so dragging the battery slider stays quick on slow Chromebooks).
-  const looksKey = [design.body, design.shape, design.seats, design.color, design.accent, design.wheels].join('|');
+  const looksKey = [design.body, design.shape, design.seats, design.color, design.accent, design.wheels, picks].join('|');
   const looksChanged = looksKey !== renderDesigner.looksKey;
   renderDesigner.looksKey = looksKey;
 
-  // body tab
-  $$('[data-size]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.size === body.size));
+  // body tab: each step appears once the one before it is picked
+  $('#step-type').hidden = !picked('size');
+  $('#step-shape').hidden = !picked('type');
+  $('#step-seats').hidden = !picked('shape');
+  $('#next-power').hidden = !picked('seats');
+  $$('[data-size]').forEach((b) => b.setAttribute('aria-pressed', picked('size') && b.dataset.size === body.size));
   const types = BODIES.filter((b) => b.size === body.size);
   if (looksChanged) $('#type-opts').innerHTML = types.map((b) => {
     const c = buildVehicle({ ...design, body: b.id });
-    return `<button class="seg-btn type-btn" data-body="${b.id}" aria-pressed="${b.id === body.id}">
+    return `<button class="seg-btn type-btn" data-body="${b.id}" aria-pressed="${picked('type') && b.id === body.id}">
       ${thumbSvg({ ...design, body: b.id })}
       <b>${b.name}</b><span class="mini">${money(c.cost.body)} · drag ${c.dragNum}</span></button>`;
   }).join('');
-  $('#drag-out').innerHTML = `<span class="drag-label">Drag ${car.dragNum}/10</span><span class="dragbar">${Array.from({ length: 10 }, (_, i) => `<i class="${i < car.dragNum ? 'on' : ''}"></i>`).join('')}</span>`;
-  if (looksChanged) $('#shape-opts').innerHTML = SHAPES.map((s) => `
-    <button class="seg-btn type-btn" data-shape="${s.id}" aria-pressed="${s.id === design.shape}">
-      ${thumbSvg({ ...design, shape: s.id })}
-      <b>${s.name}</b><span class="mini">Drag ${s.drag > 0 ? '+' : '−'}${Math.abs(s.drag)} · ${s.cost ? `+${money(s.cost)}` : '+$0'}</span>
+  $('#drag-out').innerHTML = picked('shape') ? `<span class="drag-label">Drag ${car.dragNum}/10</span><span class="dragbar">${Array.from({ length: 10 }, (_, i) => `<i class="${i < car.dragNum ? 'on' : ''}"></i>`).join('')}</span>` : '';
+  if (looksChanged) $('#shape-opts').innerHTML = SHAPES.map((sh) => `
+    <button class="seg-btn type-btn" data-shape="${sh.id}" aria-pressed="${picked('shape') && sh.id === design.shape}">
+      ${thumbSvg({ ...design, shape: sh.id })}
+      <b>${sh.name}</b><span class="mini">Drag ${sh.drag > 0 ? '+' : '−'}${Math.abs(sh.drag)} · ${sh.cost ? `+${money(sh.cost)}` : '+$0'}</span>
     </button>`).join('');
 
   const [sMin, sMax] = seatRange(body);
@@ -352,62 +421,95 @@ function renderDesigner() {
   seats.min = sMin;
   seats.max = sMax;
   seats.value = design.seats;
-  $('#seats-out').textContent = `${design.seats}`;
+  seats.classList.toggle('needs-touch', !picked('seats'));
+  $('#seats-out').textContent = picked('seats') ? `${design.seats}` : '';
   const rows = seatRows(body, design.seats);
   const inRows = rows.reduce((a, b) => a + b, 0);
   const roomLeft = body.rows.slice(0, rows.length).reduce((a, b) => a + b, 0);
   const nextRow = rows.length < body.rows.length && design.seats === roomLeft
     ? ' One more seat = a new row (fewer suitcases, smaller battery).' : '';
-  $('#seats-note').innerHTML = `<b>${rows.length} row${rows.length > 1 ? 's' : ''}</b> (${rows.join(' + ')} = ${inRows}) · 🧳 <b>${car.suitcases}</b> suitcases · 🔋 up to <b>${car.maxBattery} kWh</b>.${nextRow}`;
+  $('#seats-note').innerHTML = picked('seats')
+    ? `<b>${rows.length} row${rows.length > 1 ? 's' : ''}</b> (${rows.join(' + ')} = ${inRows}) · 🧳 <b>${car.suitcases}</b> suitcases · 🔋 up to <b>${car.maxBattery} kWh</b>.${nextRow}`
+    : '👆 Slide to choose how many seats.';
 
-  // power tab
-  $$('[data-motor]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.motor === design.motor));
-  $$('[data-drive]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.drive === design.drive));
+  // power tab: the same, one step at a time
+  $('#step-drive').hidden = !picked('motor');
+  $('#step-battery').hidden = !picked('drive');
+  $('#power-stat').hidden = !picked('battery');
+  $('#next-looks').hidden = !picked('battery');
+  $$('[data-motor]').forEach((b) => b.setAttribute('aria-pressed', picked('motor') && b.dataset.motor === design.motor));
+  $$('[data-drive]').forEach((b) => b.setAttribute('aria-pressed', picked('drive') && b.dataset.drive === design.drive));
   const bat = $('#battery');
   bat.max = car.maxBattery;
   bat.value = design.battery;
-  $('#battery-out').textContent = `${design.battery} kWh`;
-  $('#battery-note').innerHTML = `Gives up to <b>${Math.round(car.packKw)} kW</b> of power · ${kg(car.mass.battery)} · ${money(batteryCost(design.battery))}.
+  bat.classList.toggle('needs-touch', !picked('battery'));
+  $('#battery-out').textContent = picked('battery') ? `${design.battery} kWh` : '';
+  $('#battery-note').innerHTML = picked('battery')
+    ? `Gives up to <b>${Math.round(car.packKw)} kW</b> of power · ${kg(car.mass.battery)} · ${money(batteryCost(design.battery))}.
     This ${body.name.toLowerCase()} with ${design.seats} seats fits up to <b>${car.maxBattery} kWh</b>
-    (up to ${car.size.roomyKwh} kWh fits easily).`;
+    (up to ${car.size.roomyKwh} kWh fits easily).`
+    : '👆 Slide to choose how big the battery is.';
 
   // looks tab
   $('#color').value = design.color;
   $('#accent').value = design.accent;
-  $$('.swatch').forEach((s) => {
-    const which = s.parentElement.dataset.for;
-    s.setAttribute('aria-pressed', s.dataset.colour.toLowerCase() === design[which].toLowerCase());
+  $$('.swatch').forEach((sw) => {
+    const which = sw.parentElement.dataset.for;
+    sw.setAttribute('aria-pressed', sw.dataset.colour.toLowerCase() === design[which].toLowerCase());
   });
+
+  // pictures: step-by-step instructions until there is a body to draw
+  const shown = picked('size') && picked('type') && picked('shape');
+  $('#build-guide').hidden = shown;
+  $('.plan-views').hidden = !shown;
+  $('.car-key').hidden = !shown;
+  if (!shown) {
+    const steps = [['size', '1', 'Pick a <b>size</b>'], ['type', '2', 'Pick a <b>type</b>'], ['shape', '3', 'Pick a <b>shape</b>']];
+    const now = steps.find(([k]) => !picked(k))[0];
+    $('#build-guide').innerHTML = `<h2>🚧 Let's build a car!</h2>
+      <ol>${steps.map(([k, n, text]) => `<li class="${picked(k) ? 'done' : k === now ? 'now' : ''}">
+        <span class="num">${picked(k) ? '✓' : n}</span> ${text}</li>`).join('')}</ol>
+      <p class="mini">Use the buttons on the left. Your car will show up here.</p>`;
+  }
   if (looksChanged) {
     $('#wheel-opts').innerHTML = WHEEL_STYLES.map((w) => `
       <button class="wheel-btn" data-wheels="${w.id}" aria-pressed="${w.id === design.wheels}">
         <svg viewBox="0 0 80 80" aria-hidden="true">${wheelThumb(w.id, design.accent)}</svg><span class="mini">${w.name}</span></button>`).join('');
-    $('#car-side').innerHTML = carSvg(design);
-    $('#car-top').innerHTML = carTopSvg(design);
+    if (shown) {
+      $('#car-side').innerHTML = carSvg(design);
+      $('#car-top').innerHTML = carTopSvg(design, { seats: picked('seats') });
+    }
   }
-  $('#car-bottom').innerHTML = carBottomSvg(design);
+  if (shown) {
+    $('#car-bottom').innerHTML = carBottomSvg(design, {
+      motors: !picked('motor') ? 0 : picked('drive') ? car.nMotors : 1,
+      battery: picked('battery'),
+    });
+  }
 
-  // right side
+  // right side: the targets, then weight and price once the car is built
   renderTargetCard(car);
   const usable = Math.min(car.motorKw, car.packKw);
   const pwrMax = Math.max(car.motorKw, car.packKw, 1);
-  $('#stats').innerHTML = `
+  $('#stats').innerHTML = buildDone() ? `
     <div class="stat"><div class="stat-top"><span>⚖️ Weight</span><b>${kg(car.totalMass)}</b></div>${stackBar(car.mass, 3200, PART_COLORS)}</div>
     <div class="stat"><div class="stat-top"><span>💲 Price</span><b>${money(car.totalCost)}</b></div>${stackBar(car.cost, 100000, PART_COLORS)}</div>
-    <div class="legend">${['body', 'seats', 'motors', 'battery', 'driver', ...(car.cost.fit ? ['fit'] : [])].map((k) => `<span style="--c:${PART_COLORS[k]}">${PART_NAMES[k]}</span>`).join('')}</div>`;
+    <div class="legend">${['body', 'seats', 'motors', 'battery', 'driver', ...(car.cost.fit ? ['fit'] : [])].map((k) => `<span style="--c:${PART_COLORS[k]}">${PART_NAMES[k]}</span>`).join('')}</div>`
+    : '<p class="mini stats-wait">⚖️ Weight and 💲 price show up when your car is built.</p>';
   $('#power-stat').innerHTML = `<div class="stat-top"><span>⚡ Power the car can use</span><b>${Math.round(usable)} kW</b></div>
     <div class="pbar"><span>Motors</span><div><i style="width:${(car.motorKw / pwrMax) * 100}%;background:#3b82f6"></i></div><em>${car.motorKw} kW</em></div>
     <div class="pbar"><span>Battery</span><div><i style="width:${(car.packKw / pwrMax) * 100}%;background:#22c55e"></i></div><em>${Math.round(car.packKw)} kW</em></div>`;
 
   const warn = [];
-  if (car.packKw < car.motorKw) warn.push(`Your battery can only give ${Math.round(car.packKw)} kW. Your motors want ${car.motorKw} kW! A bigger battery gives more power.`);
-  if (car.cost.fit > 0) {
+  if (powerDone() && car.packKw < car.motorKw) warn.push(`Your battery can only give ${Math.round(car.packKw)} kW. Your motors want ${car.motorKw} kW! A bigger battery gives more power.`);
+  if (buildDone() && car.cost.fit > 0) {
     const what = [car.kwh > car.size.roomyKwh ? `a ${car.kwh} kWh battery` : '', car.motor.id === 'large' && car.size.largeMotor ? `large motors` : '']
       .filter(Boolean).join(' and ');
     warn.push(`Squeezing ${what} into a ${car.size.name.toLowerCase()} car needs special parts and cooling: <b>+${money(car.cost.fit)}</b>.`);
   }
   $('#warnings').innerHTML = warn.map((w) => `<p>⚠️ ${w}</p>`).join('');
 
+  updateGuide();
   persist();
 }
 
@@ -519,6 +621,7 @@ function renderResults() {
   const missedAny = chk.met < chk.total || !s.keptUp;
   $('#hints-title').textContent = missedAny ? '💡 Why?' : '💡 Did you know?';
   renderCompare();
+  updateGuide();
 }
 
 function renderCompare() {
@@ -590,6 +693,49 @@ function buildPrintSheet() {
 // ---------- tests ----------
 let track;
 let running = false;
+/**
+ * Before testing: is the car built, and does any target already show ✗?
+ * Then ask first (a pop-up), so groups don't test a car that clearly can't win.
+ */
+function tryTest() {
+  if (running) return;
+  const missing = [...BODY_STEPS, ...POWER_STEPS].filter((k) => !picked(k));
+  if (missing.length) {
+    openCheck({
+      title: '🚧 Your car isn\'t finished yet',
+      body: `<p>You still need to pick ${missing.map((k) => `<b>${STEP_NAMES[k]}</b>`).join(', ')}.</p>`,
+      back: 'OK, I\'ll finish it',
+      onBack: () => { showView('view-design'); setTab(BODY_STEPS.includes(missing[0]) ? 'body' : 'power'); },
+    });
+    return;
+  }
+  if (cardFailing.length) {
+    openCheck({
+      title: '🤔 Are you sure?',
+      body: `<p>These targets are not hit yet:</p><ul>${cardFailing.map((t) => `<li>❌ ${t}</li>`).join('')}</ul><p>Test the car anyway?</p>`,
+      back: '🔧 Go back and fix it',
+      go: '🏁 Test anyway',
+      onBack: () => showView('view-design'),
+      onGo: runTests,
+    });
+    return;
+  }
+  runTests();
+}
+
+/** A small "are you sure?" pop-up. */
+function openCheck({ title, body, back, go, onBack, onGo }) {
+  const dlg = $('#check-dialog');
+  $('#check-title').textContent = title;
+  $('#check-body').innerHTML = body;
+  $('#check-back').textContent = back;
+  $('#check-go').hidden = !go;
+  $('#check-go').textContent = go ?? '';
+  $('#check-back').onclick = () => { dlg.close(); onBack?.(); };
+  $('#check-go').onclick = () => { dlg.close(); onGo?.(); };
+  dlg.showModal();
+}
+
 async function runTests() {
   if (running) return;
   running = true;
@@ -611,7 +757,7 @@ function bindEvents() {
   $('#steps').addEventListener('click', (e) => {
     const b = e.target.closest('[data-go]');
     if (!b || b.disabled || running) return;
-    if (b.dataset.go === 'test') runTests();
+    if (b.dataset.go === 'test') tryTest();
     else {
       showView(b.dataset.go);
       if (b.dataset.go === 'view-results') renderResults();
@@ -663,8 +809,10 @@ function bindEvents() {
     if (!b) return;
     const ds = b.dataset;
     if (ds.size) {
+      pick('size');
       const cur = findBody(design.body);
-      if (cur.size !== ds.size) {
+      if (cur.size === ds.size) renderDesigner();
+      else {
         // Keep the type they picked for this size before; otherwise the type in the same spot
         // (SUV -> SUV, sedan -> sedan, hatchback -> van, coupe -> pickup).
         const types = BODIES.filter((x) => x.size === ds.size);
@@ -675,21 +823,27 @@ function bindEvents() {
         changeDesign({ body: next.id });
       }
     } else if (ds.body) {
+      pick('type');
       save.typeFor = { ...save.typeFor, [findBody(ds.body).size]: ds.body };
       changeDesign({ body: ds.body });
-    }
-    else if (ds.shape) changeDesign({ shape: ds.shape });
-    else if (ds.motor) changeDesign({ motor: ds.motor });
-    else if (ds.drive) changeDesign({ drive: ds.drive });
+    } else if (ds.shape) { pick('shape'); changeDesign({ shape: ds.shape }); }
+    else if (ds.motor) { pick('motor'); changeDesign({ motor: ds.motor }); }
+    else if (ds.drive) { pick('drive'); changeDesign({ drive: ds.drive }); }
     else if (ds.wheels) changeDesign({ wheels: ds.wheels });
     else if (ds.colour) changeDesign({ [b.parentElement.dataset.for]: ds.colour });
   });
-  $('#seats').addEventListener('input', (e) => changeDesign({ seats: +e.target.value }));
-  $('#battery').addEventListener('input', (e) => changeDesign({ battery: +e.target.value }));
+  // touching a slider (even without moving it) counts as picking it
+  for (const [id, key] of [['#seats', 'seats'], ['#battery', 'battery']]) {
+    const el = $(id);
+    const touch = () => { if (!picked(key)) { pick(key); changeDesign({ [key]: +el.value }); } };
+    el.addEventListener('pointerdown', touch);
+    el.addEventListener('keydown', touch);
+    el.addEventListener('input', () => { pick(key); changeDesign({ [key]: +el.value }); });
+  }
   $('#color').addEventListener('input', (e) => changeDesign({ color: e.target.value }));
   $('#accent').addEventListener('input', (e) => changeDesign({ accent: e.target.value }));
 
-  $('#run-btn').addEventListener('click', runTests);
+  $('#run-btn').addEventListener('click', tryTest);
   // stars <-> numbers on the target card (remembered)
   $('#target-card').addEventListener('click', (e) => {
     if (!e.target.closest('#card-view')) return;
@@ -697,7 +851,7 @@ function bindEvents() {
     persist();
     renderTargetCard(buildVehicle(design));
   });
-  $('#retest-btn').addEventListener('click', runTests);
+  $('#retest-btn').addEventListener('click', tryTest);
   $('#back-btn').addEventListener('click', () => showView('view-design'));
   $('#targets-btn').addEventListener('click', () => showView('view-plan'));
   $('#save-btn').addEventListener('click', saveCar);
@@ -716,6 +870,7 @@ function bindEvents() {
 
 // ---------- start ----------
 function init() {
+  if (save.finals[save.mission]) save.picks = null; // this challenge's saved car is already built
   $('#group-name').value = save.groupName;
   buildTargets();
   buildControls();
