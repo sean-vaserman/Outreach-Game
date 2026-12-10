@@ -4,7 +4,8 @@ A small web game for grade 5–6 students about the tradeoffs in electric vehicl
 
 - **Challenge 1: Pizza delivery 🍕.** Priya needs a cheap car that uses little energy and has room for pizza bags.
 - **Challenge 2: Camping trip 🏕️.** It unlocks after Challenge 1. The Charles family needs 5 seats, room for bags, a long range, and to tow their boat up a mountain.
-- **Our own car ⭐.** It unlocks after Challenge 2. It counts as done when all their targets are hit, or when they press **💾 Final car**.
+- **Our own car ⭐.** It unlocks after Challenge 2. It counts as done when they set at least one target and a car hits them all.
+- **Saved cars.** The first car that beats a challenge is saved automatically, and Results shows "✓ Saved". Only a car that beats the challenge can be saved. A different winning car gets a **💾 Save this car** button that replaces the saved one. Each challenge keeps its own saved car, which loads when the group switches back to that challenge.
 - **🏆 10 bonus challenges.** They unlock after the main activity, one at a time, and get harder from 1 to 10:
   - First car, Construction site, Taxi, Delivery van, Soccer team, Track day, Mountain guide, Horse farm, Road trip, and the Do-it-all car.
   - Their targets are exact numbers (e.g. "≤ $35,000") instead of stars, and some need a certain body (a builder needs a pickup).

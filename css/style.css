@@ -117,6 +117,9 @@ body[data-view="view-track"] .steps button { pointer-events: none; }
 .tgt.fixed .stars-big .stars { font-size: 1.3rem; letter-spacing: 2px; }
 #plan-challenge, #plan-own { display: flex; flex-direction: column; gap: .5rem; }
 .btn-row .next-mission { background: var(--good); border-color: var(--good); color: #052; }
+/* where the save button goes, once the car on screen is the saved one */
+.saved-label { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 .8rem; border-radius: .6rem;
+  border: 2px solid var(--good); color: var(--good); font-weight: 800; font-size: 1.05rem; }
 .tgt.fixed .exact { color: var(--yellow); font-weight: 800; font-size: 1.05rem; white-space: nowrap; }
 .tgt.fixed.must { border: 2px solid var(--yellow-dim); }
 .res .val { font-weight: 700; color: var(--text); }

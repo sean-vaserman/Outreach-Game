@@ -18,7 +18,7 @@ Engineers design a car for a certain kind of driver. They can't make a car that 
 | 15 min | **Challenge 1: Pizza delivery.** Read Priya's story and targets on the Plan screen. Groups build and test until every target is hit. |
 | 15 min | **Challenge 2: Camping trip.** It unlocks when Challenge 1 is done. The Charles family needs 5 seats, room for bags, a long range, and to tow their boat up a mountain. |
 | 15 min | **Our own car.** Unlocks after Challenge 2. Groups decide who their car is for, give each target 0 to 5 stars, then build and test. |
-| 5 min | **Share.** Groups press **💾 Final car**, print, and tell the class who their car is for and what they gave up. |
+| 5 min | **Share.** Each winning car is saved automatically (a better one can be saved with **💾 Save this car**). Groups print and tell the class who their car is for and what they gave up. |
 | Extra | **🏆 Bonus challenges.** Fast groups unlock 10 harder customers (top left, after "Our own car"). The targets are exact numbers and some customers need a certain body. Great for early finishers or a second session. |
 
 The challenge buttons are at the top left (🍕 1 Pizza, 🏕️ 2 Camping, ⭐ Our own). A green **Next** button appears on the Results screen when a challenge is done.

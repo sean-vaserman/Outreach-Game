@@ -96,6 +96,14 @@ function renderLevels() {
 function setMission(id) {
   if (!isUnlocked(id) || running) return;
   save.mission = id;
+  // Each mission keeps its saved car (the car that beat it). Switching to it loads that car,
+  // already tested, so Results shows it straight away. No saved car yet: keep building this one.
+  const saved = save.finals[id];
+  if (saved) {
+    design = fixDesign(saved.design);
+    const results = runAllTests(design);
+    last = { design: { ...design }, results, summary: summarize(results) };
+  }
   persist();
   renderMissions();
   renderPlan();
@@ -438,7 +446,29 @@ function renderNextMission(allHit) {
   btn.hidden = false;
 }
 
-/** Our own car counts as done once all its targets are hit (at least one set), or it is saved as final. */
+// ---------- saved cars: one per mission ----------
+/** Everything about a car, looks included: two cars with the same key are the same car. */
+const carKey = (d) => JSON.stringify(fixDesign(d));
+/** The car saved for this mission: the first car that beat it, or a newer winner the group saved. */
+const savedCar = () => save.finals[save.mission] ?? null;
+
+function storeCar() {
+  save.finals[save.mission] = { design: { ...last.design }, summary: last.summary };
+  persist();
+}
+
+/**
+ * The save spot on Results. Only a car that beats the mission can be saved.
+ * Same car as the saved one: "✓ Saved". A different winning car: a button to save it instead.
+ */
+function renderSaveSpot(allHit) {
+  const saved = savedCar();
+  const same = !!saved && carKey(saved.design) === carKey(last.design);
+  $('#saved-label').hidden = !same;
+  $('#save-btn').hidden = !allHit || same;
+}
+
+/** A mission is done once a car beats it (for our own car: at least one target set, all hit). */
 function markDone(id) {
   if (save.done[id]) return;
   save.done[id] = true;
@@ -465,7 +495,12 @@ function renderResults() {
     ? `${ch ? `${ch.icon} <b>${missionShort(ch.id)}</b> · ` : ''}Our car is for: <b>${esc(whoText())}</b>` : '';
   const chk = checkTargets(s, activeTargets());
   const allHit = chk.total > 0 && chk.met === chk.total;
+  // the first car to beat a mission is saved automatically
+  const autoSave = allHit && !savedCar();
+  if (autoSave) storeCar();
   if (allHit) markDone(save.mission);
+  renderSaveSpot(allHit);
+  if (autoSave) flash('🎉 It beat the challenge! Car saved ✓');
   renderNextMission(allHit);
   $('#targets-btn').textContent = ch ? '👤 Customer' : '🎯 Targets';
   $('#results-table').innerHTML = `<table class="res">
@@ -489,21 +524,22 @@ function renderResults() {
 function renderCompare() {
   const cols = [];
   if (last) cols.push({ label: '🧪 Our car', design: last.design, s: last.summary, cls: 'current', hits: hitsFor(last.summary) });
-  const final = save.finals[save.mission];
-  if (final && (!last || physicsKey(final.design) !== physicsKey(last.design))) {
-    cols.push({ label: '💾 Our final car', design: final.design, s: final.summary, cls: 'final', hits: hitsFor(final.summary) });
+  const saved = savedCar();
+  if (saved && (!last || carKey(saved.design) !== carKey(last.design))) {
+    cols.push({ label: '💾 Our saved car', design: saved.design, s: saved.summary, cls: 'final', hits: hitsFor(saved.summary) });
   }
   $('#compare').innerHTML = `${starTable([...cols, ...recordCols()], { parts: false })}
     <p class="mini"><span class="key-hit">Green</span> = hits our target · <span class="key-miss">Red</span> = misses it · <span class="key-star">Yellow box</span> = the record. No car is good at everything!</p>`;
 }
 
-function saveFinal() {
+/** Save button: replace the saved car with this one (only if it beats the mission). */
+function saveCar() {
   if (!last) return;
-  save.finals[save.mission] = { design: { ...last.design }, summary: last.summary };
-  persist();
-  if (save.mission === 'own') markDone('own');
+  const chk = checkTargets(last.summary, activeTargets());
+  if (!(chk.total > 0 && chk.met === chk.total)) return;
+  storeCar();
   renderResults();
-  flash('Saved as our final car! ✓');
+  flash('Saved! ✓');
 }
 
 function flash(msg) {
@@ -536,7 +572,7 @@ function buildPrintSheet() {
             : `${starsHtml(x.target)} ${levelText(x.metric, x.target).split(' · ')[0]}`}</td>
         <td>${!x.active ? '' : x.ok ? '✅ Yes' : '❌ No'}</td></tr>`).join('')}
       </table>
-      <p><b>${verdictText(chk).replace(' Change it and test again!', '')}</b>${final ? '' : ' <i>(last car tested; not saved as final)</i>'}</p>`;
+      <p><b>${verdictText(chk).replace(' Change it and test again!', '')}</b>${final ? '' : ' <i>(the last car we tested: not saved, it has not beaten this one yet)</i>'}</p>`;
   }
   const doneB = BONUS.filter((b) => save.done[b.id]).length;
   const doneList = CHALLENGES.map((c, i) => `${save.done[c.id] ? '✅' : '⬜'} Challenge ${i + 1}`).join(' &nbsp; ')
@@ -664,7 +700,7 @@ function bindEvents() {
   $('#retest-btn').addEventListener('click', runTests);
   $('#back-btn').addEventListener('click', () => showView('view-design'));
   $('#targets-btn').addEventListener('click', () => showView('view-plan'));
-  $('#save-btn').addEventListener('click', saveFinal);
+  $('#save-btn').addEventListener('click', saveCar);
 
   $('#group-name').addEventListener('input', (e) => { save.groupName = e.target.value; persist(); });
   $('#print-btn').addEventListener('click', () => { buildPrintSheet(); window.print(); });
