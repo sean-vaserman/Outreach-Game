@@ -37,7 +37,8 @@ function buildCycle(steps) {
   return out;
 }
 
-// One city "trip": speed up, cruise, brake, wait at a light
+// One city "trip": speed up, cruise, brake, wait at a stop sign.
+// City speed limit is 60 km/h, highway is 100 km/h.
 const trip = (kmh, cruise, stop, wiggle = 3) => [
   { to: kmh, rate: 1.1 },
   { hold: cruise, wiggle },
@@ -48,8 +49,7 @@ const trip = (kmh, cruise, stop, wiggle = 3) => [
 export const CITY = buildCycle([
   { hold: 20 },
   ...trip(48, 35, 15),
-  { to: 70, rate: 1.0 }, { hold: 40, wiggle: 4 }, { to: 91, rate: 0.8 }, { hold: 60, wiggle: 3 },
-  { to: 60, rate: 1.0 }, { hold: 30, wiggle: 3 }, { to: 0, rate: 1.3 }, { hold: 20 },
+  { to: 57, rate: 1.0 }, { hold: 90, wiggle: 3 }, { to: 0, rate: 1.3 }, { hold: 20 },
   ...trip(40, 30, 20),
   ...trip(55, 45, 15),
   ...trip(30, 20, 25),
@@ -82,6 +82,7 @@ export const HIGHWAY = buildCycle([
 // The one "energy test" drive the students see: the stop-and-go part,
 // then the fast steady part, back to back (about 29 km).
 export const DRIVE = CITY.concat(HIGHWAY.slice(1));
+export const CITY_END = CITY.length - 1; // index in DRIVE where the highway part starts
 
 export function cycleStats(trace) {
   const dist = trace.reduce((s, v) => s + v, 0); // 1 s steps
