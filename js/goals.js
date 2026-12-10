@@ -202,8 +202,8 @@ export const BONUS = [
   },
   {
     id: 'b4', icon: '📦', name: 'Delivery van', who: 'Dana', customer: 'Dana, who delivers packages',
-    profile: 'Dana drives a delivery van with hundreds of stops a day. The van must carry as many boxes as 25 suitcases, drive a long route on one charge, and not use too much energy.',
-    targets: { bodies: ['van'], suitcases: v(25), range: v(350), kwhPerKm: v(0.2), cost: v(60000) },
+    profile: 'Dana drives a delivery van with hundreds of stops a day. The van must carry as many boxes as 28 suitcases, drive a long route on one charge, and not use too much energy.',
+    targets: { bodies: ['van'], suitcases: v(28), range: v(350), kwhPerKm: v(0.2), cost: v(60000) },
   },
   {
     id: 'b5', icon: '⚽', name: 'Soccer team', who: 'Coach Rosa', customer: 'Coach Rosa and her soccer team',

@@ -37,14 +37,24 @@ function usedSpots(n, cap) {
   return [0];
 }
 
-/** Fill a box with as many suitcases as fit, in an even grid, centred. */
-function fillGrid(out, x0, x1, y0, y1) {
-  const cols = Math.floor((x1 - x0) / BAG.l);
-  const rows = Math.floor((y1 - y0) / BAG.w);
+/**
+ * Fill a box with as many suitcases as fit, in an even grid, centred.
+ * canTurn: suitcases may also lie the long way (along the car) if that fits more.
+ * A turned bag is marked rot: true; its cell is BAG.w along the car and BAG.l across.
+ */
+function fillGrid(out, x0, x1, y0, y1, canTurn = false) {
+  const fit = (l, w) => [Math.floor((x1 - x0) / l), Math.floor((y1 - y0) / w)];
+  let [cols, rows] = fit(BAG.l, BAG.w);
+  let rot = false;
+  if (canTurn) {
+    const [c2, r2] = fit(BAG.w, BAG.l);
+    if (c2 * r2 > cols * rows) { cols = c2; rows = r2; rot = true; }
+  }
   if (cols < 1 || rows < 1) return;
-  const ox = x0 + ((x1 - x0) - cols * BAG.l) / 2;
-  const oy = y0 + ((y1 - y0) - rows * BAG.w) / 2;
-  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) out.push({ x: ox + c * BAG.l, y: oy + r * BAG.w });
+  const cl = rot ? BAG.w : BAG.l, cw = rot ? BAG.l : BAG.w; // cell size along / across the car
+  const ox = x0 + ((x1 - x0) - cols * cl) / 2;
+  const oy = y0 + ((y1 - y0) - rows * cw) / 2;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) out.push({ x: ox + c * cl, y: oy + r * cw, rot });
 }
 
 /**
@@ -68,7 +78,8 @@ export function cabinLayout(bodyId, rows) {
     for (let s = 0; s < cap; s++) {
       const y = y0 + space * (s + 0.5);
       if (used.includes(s)) seats.push({ x, y, w: Math.min(40, space - 6), driver: k === 0 && s === 0 });
-      else fillGrid(bags, x - SEAT_D / 2 - 4, x + SEAT_D / 2 + 4, y - space / 2 + 1, y + space / 2 - 1);
+      // an empty seat spot: the seat and its legroom (up to the back of the row in front) hold suitcases
+      else fillGrid(bags, x - SEAT_D / 2 - 4, x + g.pitch - SEAT_D / 2 - 8, y - space / 2 + 1, y + space / 2 - 1, true);
     }
   });
   const lastX = g.row1 - (rows.length - 1) * g.pitch;

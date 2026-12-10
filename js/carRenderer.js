@@ -363,7 +363,13 @@ export function carTopSvg(design) {
   }
   // suitcases; a second layer (hatchback) sits on top, a bit crooked, with a shadow under it
   const bags = lay.bags.map((b, i) => {
-    const bag = suitcaseSvg(b.x, b.y, BAG_COLORS[(i * 5 + (b.layer ?? 0)) % BAG_COLORS.length]);
+    const color = BAG_COLORS[(i * 5 + (b.layer ?? 0)) % BAG_COLORS.length];
+    if (b.rot) {
+      // lying the long way: its cell is BAG.w along the car and BAG.l across; turn a normal bag 90°
+      const cx = b.x + BAG.w / 2, cyB = b.y + BAG.l / 2;
+      return `<g transform="rotate(90 ${f1(cx)} ${f1(cyB)})">${suitcaseSvg(cx - BAG.l / 2, cyB - BAG.w / 2, color)}</g>`;
+    }
+    const bag = suitcaseSvg(b.x, b.y, color);
     if (!b.layer) return bag;
     const cx = b.x + BAG.l / 2, cyB = b.y + BAG.w / 2;
     return `<g transform="rotate(${b.tilt} ${f1(cx)} ${f1(cyB)})">

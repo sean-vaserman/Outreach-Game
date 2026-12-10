@@ -440,12 +440,11 @@ function markDone(id) {
   if (mainDone() && id === 'own') flash('🏆 10 bonus challenges unlocked!');
 }
 
-/** Target column text: stars, an exact number, or the bodies allowed. */
+/** Target column text: the number to beat (star targets too), or the bodies allowed. */
 function targetCell(x) {
   if (!x.active) return '<span class="q">no target</span>';
   if (x.metric.id === 'body') return `<span class="val">${bodyList(x.target)}</span>`;
-  if (typeof x.target === 'object') return `<span class="val">${goalShort(x.metric, x.target)}</span>`;
-  return starsHtml(x.target);
+  return `<span class="val">${goalShort(x.metric, x.target)}</span>`;
 }
 /** Result column: stars and the number (or the body). */
 const valueCell = (x) => (x.metric.id === 'body' ? `<small>${x.metric.fmt(x.value)}</small>` : `${starsHtml(x.stars)}<small>${x.metric.fmt(x.value)}</small>`);
