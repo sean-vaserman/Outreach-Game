@@ -287,8 +287,6 @@ input[type="color"] {
 .dragbar i.on:nth-child(n+8) { background: var(--bad); }
 .legend { display: flex; flex-wrap: wrap; gap: .1rem .6rem; font-size: .8rem; color: var(--muted); }
 .legend span::before { content: ""; display: inline-block; width: .65rem; height: .65rem; border-radius: 2px; background: var(--c); margin-right: .25rem; }
-.warnings:empty { display: none; }
-.warnings p { margin: 0; padding: .35rem .6rem; border-radius: .5rem; background: #3a2a0c; border-left: 4px solid var(--yellow); font-size: .9rem; }
 #run-btn { font-size: 1.35rem; min-height: 3.5rem; flex: none; }
 
 /* ---------- 3 test track ---------- */
@@ -482,3 +480,31 @@ input[type="range"].needs-touch { animation: touch-ring 1.8s ease-in-out infinit
 .check-dialog { max-width: 30rem; }
 .check-dialog ul { margin: .3rem 0; padding-left: 0; list-style: none; }
 .check-dialog .btn-row { margin-top: .8rem; }
+
+/* ---------- is the car ready to test? ---------- */
+:root { --orange: #f97316; }
+.ready-btn { flex: none; font-weight: 800; font-size: 1rem; min-height: 2.6rem; border-radius: .6rem; }
+.ready-btn[data-state="unbuilt"] { background: #2b2b2b; border-color: #555; color: #aaa; }
+.ready-btn[data-state="warn"] { background: #3a1f0a; border-color: var(--orange); color: #ffad75; }
+.ready-btn[data-state="ready"] { background: #0d3a1d; border-color: var(--good); color: var(--good); }
+.ready-btn[data-state="warn"]:hover { border-color: #ffad75; }
+.ready-btn[data-state="ready"]:hover { border-color: #86efac; }
+.ready-count { display: inline-block; min-width: 1.4em; padding: 0 .35em; margin-left: .2rem; border-radius: 1em; background: var(--orange); color: #111; font-size: .85em; }
+/* a new warning: pulse orange (any challenge) until the warnings are opened */
+@keyframes pulse-orange {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(249, 115, 22, 0); }
+  50% { box-shadow: 0 0 0 .35rem rgba(249, 115, 22, .65); }
+}
+.ready-btn.pulse-new { animation: pulse-orange 1.6s ease-in-out infinite; }
+/* the two test buttons: grey while the car is not built, orange while there are warnings
+   (still clickable: a click explains what is missing) */
+#run-btn.greyed, .steps button.greyed { background: #2b2b2b; border-color: #444; color: #888; }
+.steps button.greyed .num { background: #444; color: #aaa; }
+#run-btn.warned, .steps button.warned { background: var(--orange); border-color: var(--orange); color: #111; }
+.steps button.warned .num { background: #111; color: var(--orange); }
+#run-btn.greyed:hover, .steps button.greyed:hover { border-color: #666; background: #2b2b2b; }
+#run-btn.warned:hover, .steps button.warned:hover { background: #fb8a3c; border-color: #fb8a3c; }
+.check-dialog .warn-list li { margin: .3rem 0; padding: .35rem .6rem; border-radius: .5rem; background: #3a1f0a; border-left: 4px solid var(--orange); }
+@media (prefers-reduced-motion: reduce) {
+  .ready-btn.pulse-new { animation: none; box-shadow: 0 0 0 .2rem var(--orange); }
+}

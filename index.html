@@ -136,13 +136,14 @@
             </div>
             <div class="car-key"></div>
           </div>
-          <div class="warnings" id="warnings" aria-live="polite"></div>
         </div>
         <div class="stage-right">
           <div class="stage-scroll">
             <div class="panel target-card" id="target-card"></div>
             <div class="stats" id="stats"></div>
           </div>
+          <!-- is the car ready? grey = not built, orange = warnings (click to see them), green = ready -->
+          <button id="ready-btn" class="ready-btn" data-state="unbuilt" aria-live="polite">🚧 Car not built yet</button>
           <button id="run-btn" class="big-btn">🏁 Test our car!</button>
         </div>
       </div>

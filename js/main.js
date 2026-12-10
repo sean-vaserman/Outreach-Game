@@ -3,7 +3,7 @@
 //  Flow: 1 Plan (who + targets) -> 2 Build -> 3 Test -> 4 Results
 // =============================================================================
 import {
-  SIZES, BODIES, SHAPES, MOTORS, DRIVES, BATTERY, SWATCHES, WHEEL_STYLES, DEFAULT_DESIGN,
+  SIZES, BODIES, SHAPES, MOTORS, DRIVES, BATTERY, SWATCHES, WHEEL_STYLES, DEFAULT_DESIGN, TIGHT_FIT,
 } from './data.js';
 import {
   buildVehicle, runAllTests, summarize, batteryCost, fixDesign, physicsKey, seatRange, seatRows, findBody,
@@ -113,6 +113,7 @@ function setMission(id) {
   persist();
   renderMissions();
   renderPlan();
+  renderDesigner();
   showView('view-plan');
 }
 
@@ -290,6 +291,52 @@ function pick(k) {
   if (save.picks) save.picks[k] = true;
 }
 let cardFailing = []; // targets showing ✗ on the target card right now
+let currentWarnings = []; // part problems right now: [{ key, text }]
+const seenWarnings = new Set(); // warnings the group already opened (a new one makes the button pulse)
+
+/** unbuilt (grey), warn (orange: a part problem or a target showing ✗) or ready (green). */
+function readiness() {
+  if (!buildDone()) return 'unbuilt';
+  return currentWarnings.length || cardFailing.length ? 'warn' : 'ready';
+}
+
+/** The readiness button above "Test our car!", and the colour of both test buttons. */
+function renderReadiness() {
+  const state = readiness();
+  const btn = $('#ready-btn');
+  btn.dataset.state = state;
+  const n = currentWarnings.length + cardFailing.length;
+  btn.innerHTML = state === 'unbuilt' ? '🚧 Car not built yet'
+    : state === 'warn' ? `⚠️ View warnings <span class="ready-count">${n}</span>`
+    : '✅ Ready to test!';
+  btn.title = state === 'warn' ? 'See what could be better' : '';
+  $$('#run-btn, #steps [data-go="test"]').forEach((b) => {
+    b.classList.toggle('greyed', state === 'unbuilt');
+    b.classList.toggle('warned', state === 'warn');
+  });
+  // a warning that went away can pulse again if it comes back
+  const now = new Set(currentWarnings.map((w) => w.key));
+  [...seenWarnings].forEach((k) => { if (!now.has(k)) seenWarnings.delete(k); });
+  btn.classList.toggle('pulse-new', currentWarnings.some((w) => !seenWarnings.has(w.key)));
+}
+
+/** What is wrong with the car right now, in a pop-up. */
+function openWarnings({ fromTest = false } = {}) {
+  currentWarnings.forEach((w) => seenWarnings.add(w.key));
+  $('#ready-btn').classList.remove('pulse-new');
+  const parts = currentWarnings.map((w) => `<li>${w.text}</li>`).join('');
+  const targets = cardFailing.map((t) => `<li>❌ ${t}</li>`).join('');
+  openCheck({
+    title: fromTest ? '🤔 Are you sure?' : '⚠️ Warnings',
+    body: (targets ? `<p>These targets are not hit yet:</p><ul>${targets}</ul>` : '')
+      + (parts ? `<p>${targets ? 'Also, look' : 'Look'} at this:</p><ul class="warn-list">${parts}</ul>` : '')
+      + (fromTest ? '<p>Test the car anyway?</p>' : ''),
+    back: '🔧 Go back and fix it',
+    go: '🏁 Test anyway',
+    onBack: () => showView('view-design'),
+    onGo: runTests,
+  });
+}
 
 /**
  * Slowly pulsing hints, only in the first challenge: what to click next.
@@ -303,7 +350,7 @@ function updateGuide() {
   if (view === 'view-plan') { add('#to-build'); return; }
   if (view === 'view-results') { add($('#next-mission').hidden ? '#back-btn' : '#next-mission'); return; }
   if (view !== 'view-design') return;
-  if (buildDone() && cardFailing.length === 0) add('#run-btn');
+  if (readiness() === 'ready') add('#run-btn');
   const nextBody = BODY_STEPS.find((k) => !picked(k));
   const nextPower = POWER_STEPS.find((k) => !picked(k));
   const optsFor = { size: '#size-opts', type: '#type-opts', shape: '#shape-opts', motor: '#motor-opts', drive: '#drive-opts' };
@@ -313,11 +360,11 @@ function updateGuide() {
   } else if (tab === 'power') {
     if (nextBody) add('[data-tab="body"]');
     else if (nextPower) add(optsFor[nextPower]);
-    else if (cardFailing.length === 0) add('#next-looks');
+    else if (readiness() === 'ready') add('#next-looks');
   } else if (tab === 'looks') {
     if (nextBody) add('[data-tab="body"]');
     if (nextPower) add('[data-tab="power"]');
-    if (!nextBody && !nextPower && cardFailing.length) add('[data-tab="body"]', '[data-tab="power"]');
+    if (!nextBody && !nextPower && readiness() === 'warn') add('[data-tab="body"]', '[data-tab="power"]');
   }
 }
 
@@ -500,14 +547,25 @@ function renderDesigner() {
     <div class="pbar"><span>Motors</span><div><i style="width:${(car.motorKw / pwrMax) * 100}%;background:#3b82f6"></i></div><em>${car.motorKw} kW</em></div>
     <div class="pbar"><span>Battery</span><div><i style="width:${(car.packKw / pwrMax) * 100}%;background:#22c55e"></i></div><em>${Math.round(car.packKw)} kW</em></div>`;
 
+  // warnings: shown in a pop-up from the readiness button (not under the car any more)
   const warn = [];
-  if (powerDone() && car.packKw < car.motorKw) warn.push(`Your battery can only give ${Math.round(car.packKw)} kW. Your motors want ${car.motorKw} kW! A bigger battery gives more power.`);
-  if (buildDone() && car.cost.fit > 0) {
-    const what = [car.kwh > car.size.roomyKwh ? `a ${car.kwh} kWh battery` : '', car.motor.id === 'large' && car.size.largeMotor ? `large motors` : '']
-      .filter(Boolean).join(' and ');
-    warn.push(`Squeezing ${what} into a ${car.size.name.toLowerCase()} car needs special parts and cooling: <b>+${money(car.cost.fit)}</b>.`);
+  if (powerDone() && car.packKw < car.motorKw) {
+    warn.push({ key: 'power', text: `🔋 Your battery can only give <b>${Math.round(car.packKw)} kW</b>, but your motors want <b>${car.motorKw} kW</b>. A bigger battery gives more power.` });
   }
-  $('#warnings').innerHTML = warn.map((w) => `<p>⚠️ ${w}</p>`).join('');
+  if (buildDone()) {
+    const over = Math.max(0, car.kwh - car.size.roomyKwh);
+    const battExtra = TIGHT_FIT.kwhCost * over * over;
+    if (battExtra > 0) {
+      warn.push({ key: 'fit-battery', text: `📦 A ${car.kwh} kWh battery is too big to fit easily in a ${car.size.name.toLowerCase()} car (up to ${car.size.roomyKwh} kWh fits easily). Squeezing it in needs special parts and cooling: <b>+${money(battExtra)}</b>.` });
+    }
+    const motorExtra = car.cost.fit - battExtra;
+    if (motorExtra > 0) {
+      const what = car.nMotors > 1 ? 'Large motors are' : 'A large motor is';
+      warn.push({ key: 'fit-motor', text: `⚙️ ${what} hard to fit in a ${car.size.name.toLowerCase()} car. Stronger mounts and cooling: <b>+${money(motorExtra)}</b>.` });
+    }
+  }
+  currentWarnings = warn;
+  renderReadiness();
 
   updateGuide();
   persist();
@@ -699,6 +757,7 @@ let running = false;
  */
 function tryTest() {
   if (running) return;
+  renderDesigner(); // make sure warnings and targets are up to date
   const missing = [...BODY_STEPS, ...POWER_STEPS].filter((k) => !picked(k));
   if (missing.length) {
     openCheck({
@@ -709,17 +768,7 @@ function tryTest() {
     });
     return;
   }
-  if (cardFailing.length) {
-    openCheck({
-      title: '🤔 Are you sure?',
-      body: `<p>These targets are not hit yet:</p><ul>${cardFailing.map((t) => `<li>❌ ${t}</li>`).join('')}</ul><p>Test the car anyway?</p>`,
-      back: '🔧 Go back and fix it',
-      go: '🏁 Test anyway',
-      onBack: () => showView('view-design'),
-      onGo: runTests,
-    });
-    return;
-  }
+  if (readiness() === 'warn') { openWarnings({ fromTest: true }); return; }
   runTests();
 }
 
@@ -844,6 +893,12 @@ function bindEvents() {
   $('#accent').addEventListener('input', (e) => changeDesign({ accent: e.target.value }));
 
   $('#run-btn').addEventListener('click', tryTest);
+  $('#ready-btn').addEventListener('click', () => {
+    const state = readiness();
+    if (state === 'warn') openWarnings();
+    else if (state === 'ready') flash('All good! Click “Test our car!” 🏁');
+    else tryTest(); // explains what is still missing
+  });
   // stars <-> numbers on the target card (remembered)
   $('#target-card').addEventListener('click', (e) => {
     if (!e.target.closest('#card-view')) return;
@@ -879,6 +934,7 @@ function init() {
   track = new TestTrack($('#view-track'));
   renderMissions();
   renderPlan();
+  renderDesigner(); // so the test buttons know if the car is built
   showView('view-plan');
 }
 

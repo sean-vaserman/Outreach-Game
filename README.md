@@ -8,8 +8,13 @@ A small web game for grade 5–6 students about the tradeoffs in electric vehicl
 - **Guided build.** In each new challenge, the car is built one step at a time:
   - The **Body** and **Power** tabs show the next choice only after the one before it is picked. The middle view shows "Pick a size → type → shape" until there is a body to draw.
   - Seats, suitcases, motors and battery appear in the pictures as they are picked. The seats and battery sliders start at the bottom with a pulsing ring until they are touched.
-  - Pressing Test before the car is finished, or with a target already showing ✗, opens an "are you sure?" pop-up.
-  - In Challenge 1 only, slowly pulsing buttons show what to click next. The Test button pulses only when nothing shows ✗.
+  - A **readiness button** above "Test our car!" shows whether the car can be tested:
+    - Grey "Car not built yet".
+    - Orange "View warnings": a target shows ✗, or there is a part problem (the battery can't power the motors, or a battery or large motor is too big for the body).
+    - Green "Ready to test!".
+  - Clicking the orange button opens the warnings in a pop-up. A new warning makes it pulse orange, in every challenge, until the warnings are opened.
+  - Both Test buttons (top bar and bottom right) are grey while the car is unbuilt and orange while there are warnings. Pressing either one then opens a pop-up that explains what is missing or asks "are you sure?".
+  - In Challenge 1 only, slowly pulsing buttons show what to click next. The Test button pulses only when the car is ready.
 - **Saved cars.** The first car that beats a challenge is saved automatically, and Results shows "✓ Saved". Only a car that beats the challenge can be saved. A different winning car gets a **💾 Save this car** button that replaces the saved one. Each challenge keeps its own saved car, which loads when the group switches back to that challenge.
 - **🏆 10 bonus challenges.** They unlock after the main activity, one at a time, and get harder from 1 to 10:
   - First car, Construction site, Taxi, Delivery van, Soccer team, Track day, Mountain guide, Horse farm, Road trip, and the Do-it-all car.
