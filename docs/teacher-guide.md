@@ -14,7 +14,7 @@ Engineers design a car for a certain kind of driver. They can't make a car that 
 | Time | What happens |
 |---|---|
 | 5 min | **Intro.** Ask: "What makes a car good?" (fast, cheap, goes far, fits the family, can pull a boat...). Ask: "Is the best car the same for everyone?" |
-| 5 min | **Record cars.** On the Plan screen, look at the 4 record cars together. Each is the best at one thing (yellow box). Count their stars: what is each one bad at? |
+| 5 min | **Record cars.** Press **🚗 Examples** (top right) and click through the 4 record cars together with the ◀ ▶ arrows. Each is the best at one thing (yellow box). Count their stars: what is each one bad at? |
 | 15 min | **Challenge 1: Pizza delivery.** Read Priya's story and targets on the Plan screen. Groups build and test until every target is hit. |
 | 15 min | **Challenge 2: Camping trip.** It unlocks when Challenge 1 is done. The Charles family needs 5 seats, room for bags, a long range, and to tow their boat up a mountain. |
 | 15 min | **Our own car.** Unlocks after Challenge 2. Groups decide who their car is for, give each target 0 to 5 stars, then build and test. |

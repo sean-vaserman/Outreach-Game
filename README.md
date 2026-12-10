@@ -43,7 +43,7 @@ In a challenge, the game gives the customer's story and targets. For their own c
    - **Towing test:** up a steep hill with every seat full and every suitcase packed. Heavier loads are added until the car can't climb, or the load is too heavy for the car to control (more than 1.25× the loaded car).
 4. **Results:** which targets they hit (in stars), "Why?" hints, and their car side by side with the four **record cars**.
 
-There are four record cars. Each one is the best possible car at one thing:
+There are four record cars. The **🚗 Examples** button (top right) shows them one at a time, with ◀ ▶ arrows. Each one is the best possible car at one thing:
 - the fastest (highest top speed);
 - the one that goes the farthest;
 - the cheapest;

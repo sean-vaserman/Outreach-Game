@@ -231,7 +231,36 @@ function renderPlan() {
     $('#who-for').value = save.whoFor;
     renderTargets();
   }
-  $('#records').innerHTML = starTable(recordCols());
+}
+
+// ---------- example cars (the record cars), one at a time ----------
+let exIndex = 0;
+function renderExample() {
+  const n = RECORD_INFO.length;
+  const info = RECORD_INFO[exIndex];
+  const rec = RECORDS[info.id];
+  const best = METRICS.find((m) => m.id === info.metric);
+  $('#ex-car').innerHTML = `
+    <div class="ex-head"><h3>${info.icon} ${info.name}</h3><span class="mini">Car ${exIndex + 1} of ${n}</span></div>
+    <p class="ex-best">Best at: <b>${best.icon} ${best.label}</b></p>
+    <svg class="ex-pic" viewBox="10 55 590 185" role="img" aria-label="${info.name}">${carSvg(rec.design)}</svg>
+    <p class="mini ex-parts">${partsText(rec.design)}</p>
+    <div class="ex-stats">${METRICS.map((m) => {
+      const v = rec.summary[m.id];
+      return `<div class="ex-stat${m.id === info.metric ? ' star' : ''}" title="${m.what}">
+        <span class="ex-label">${m.icon} ${m.label}</span>${starsHtml(starsFor(m, v))}<small>${m.fmt(v)}</small></div>`;
+    }).join('')}</div>`;
+  $('#ex-dots').innerHTML = RECORD_INFO.map((r, i) => `<button type="button" data-ex="${i}" aria-label="${r.name}"
+    aria-pressed="${i === exIndex}">${r.icon}</button>`).join('');
+}
+function stepExample(by) {
+  exIndex = (exIndex + by + RECORD_INFO.length) % RECORD_INFO.length;
+  renderExample();
+}
+function openExamples() {
+  renderExample();
+  $('#examples-dialog').showModal();
+  $('#ex-next').focus();
 }
 
 // ---------- step 2: build ----------
@@ -916,6 +945,18 @@ function bindEvents() {
   window.addEventListener('beforeprint', buildPrintSheet);
   $('#help-btn').addEventListener('click', () => $('#help-dialog').showModal());
   $('#help-close').addEventListener('click', () => $('#help-dialog').close());
+  $('#examples-btn').addEventListener('click', openExamples);
+  $('#examples-close').addEventListener('click', () => $('#examples-dialog').close());
+  $('#ex-prev').addEventListener('click', () => stepExample(-1));
+  $('#ex-next').addEventListener('click', () => stepExample(1));
+  $('#ex-dots').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-ex]');
+    if (b) { exIndex = +b.dataset.ex; renderExample(); }
+  });
+  $('#examples-dialog').addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') { e.preventDefault(); stepExample(-1); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); stepExample(1); }
+  });
   $('#reset-btn').addEventListener('click', () => {
     if (!confirm('Start over? This deletes your plan and saved car on this computer.')) return;
     clearSave();

@@ -17,6 +17,7 @@
     </label>
     <div class="top-actions">
       <button id="help-btn" class="ghost">❓ How to play</button>
+      <button id="examples-btn" class="ghost">🚗 Examples</button>
       <button id="print-btn" class="ghost">🖨️ Print</button>
       <button id="reset-btn" class="ghost small">Start over</button>
     </div>
@@ -36,7 +37,7 @@
   <main>
     <!-- ============ STEP 1: PLAN ============ -->
     <section id="view-plan" class="view">
-      <div class="plan-left">
+      <div class="plan-main">
         <!-- a challenge: we give the customer and their targets -->
         <div id="plan-challenge">
           <div class="panel customer">
@@ -62,11 +63,6 @@
             <div id="targets" class="targets"></div>
           </div>
         </div>
-      </div>
-      <div class="plan-right">
-        <h2>🏆 Record cars</h2>
-        <p class="mini">Engineers built each of these cars to be the very best at <b>one</b> thing (in yellow). Look at what they are bad at!</p>
-        <div id="records" class="records"></div>
         <button id="to-build" class="big-btn">Next: build our car →</button>
       </div>
     </section>
@@ -211,6 +207,21 @@
 <div id="toast" hidden></div>
 <div id="print-sheet"></div>
 
+<!-- example cars (the record cars), one at a time -->
+<dialog id="examples-dialog" class="examples-dialog" aria-labelledby="examples-title">
+  <h2 id="examples-title">🚗 Example cars</h2>
+  <p class="mini">Engineers built each of these cars to be the very best at <b>one</b> thing (in the yellow box). Look at what they are bad at!</p>
+  <div class="ex-nav">
+    <button id="ex-prev" class="ex-arrow" aria-label="Last car">◀</button>
+    <div id="ex-car" class="ex-car" aria-live="polite"></div>
+    <button id="ex-next" class="ex-arrow" aria-label="Next car">▶</button>
+  </div>
+  <div class="ex-foot">
+    <div id="ex-dots" class="ex-dots" role="group" aria-label="Pick a car"></div>
+    <button id="examples-close" class="big-btn">Close</button>
+  </div>
+</dialog>
+
 <dialog id="check-dialog" class="check-dialog">
   <h2 id="check-title"></h2>
   <div id="check-body"></div>
@@ -234,6 +245,7 @@
     <li>After both challenges, design <b>your own car</b>: decide who it's for and give each target 0 to 5 stars. More stars = a harder target.</li>
     <li>Then try the <b>🏆 Bonus</b> challenges: 10 customers, each harder than the last.</li>
     <li><b>Build:</b> pick a body, seats, motors and a battery. Then make it look cool!</li>
+    <li>Not sure where to start? Press <b>🚗 Examples</b> (top right) to see 4 cars that are each the best at one thing.</li>
     <li><b>Test:</b> press <b>🏁 Test our car!</b> and watch 3 tests.</li>
     <li><b>Results:</b> did your car hit your targets? Change it and test again!</li>
     <li>The first car that beats a challenge is <b>saved</b> for you. Found a better one? Press <b>💾 Save this car</b>. Print it when you're done!</li>

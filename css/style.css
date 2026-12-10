@@ -145,12 +145,13 @@ main { flex: 1; min-height: 0; }
 .view { height: 100%; }
 
 /* ---------- 1 plan ---------- */
-#view-plan { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem; padding: .6rem .9rem; }
-.plan-left { display: flex; flex-direction: column; gap: .5rem; overflow-y: auto; min-height: 0; }
-.plan-left .panel { padding: .5rem .75rem; }
-.plan-left textarea { font-size: 1rem; }
-.plan-left .mini { margin: .1rem 0; }
-.targets { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem .6rem; margin-top: .3rem; }
+#view-plan { display: flex; justify-content: center; padding: .6rem .9rem; }
+.plan-main { width: 100%; max-width: 90rem; display: flex; flex-direction: column; gap: .5rem; overflow-y: auto; min-height: 0; }
+.plan-main .panel { padding: .5rem .75rem; }
+.plan-main textarea { font-size: 1rem; }
+.plan-main .mini { margin: .1rem 0; }
+#cust-profile, .plan-main textarea { max-width: 62rem; }
+.targets { display: grid; grid-template-columns: repeat(auto-fill, minmax(20.5rem, 1fr)); gap: .4rem .6rem; margin-top: .3rem; }
 .tgt {
   display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: .4rem;
   background: var(--panel-2); border-radius: .6rem; padding: .25rem .6rem .3rem;
@@ -164,11 +165,7 @@ main { flex: 1; min-height: 0; }
 .star-pick button.zero { width: 1.55rem; font-size: .8rem; color: var(--muted); margin-right: .2rem; }
 .star-pick button.zero[aria-pressed="true"] { color: #111; background: var(--muted); border-color: var(--muted); box-shadow: none; }
 .star-pick button.star-btn[aria-pressed="true"] { background: #2e2512; border-color: var(--yellow-dim); box-shadow: none; }
-.plan-right { display: flex; flex-direction: column; gap: .35rem; min-height: 0; }
-.plan-right h2 { font-size: 1.15rem; }
-.plan-right .mini { margin: 0; }
-.records { flex: 1; min-height: 0; overflow-y: auto; }
-#to-build { flex: none; min-height: 3rem; }
+#to-build { flex: none; min-height: 3rem; margin-top: auto; align-self: flex-end; min-width: 24rem; }
 
 /* cars side by side, rated in stars (record cars, compare) */
 .stbl { font-size: .88rem; table-layout: fixed; }
@@ -387,7 +384,7 @@ dd { margin: 0 0 0 .9rem; }
   #app { height: auto; min-height: 100vh; overflow: visible; }
   main, .view { height: auto; }
   #view-plan, #view-design, .stage, #view-results { display: flex; flex-direction: column; overflow: visible; }
-  .plan-left, .records, .controls, .stage-scroll, .results-left, .results-right { overflow: visible; }
+  .plan-main, .controls, .stage-scroll, .results-left, .results-right { overflow: visible; }
   .controls { border-right: 0; border-bottom: 1px solid var(--line); }
   .car-box { min-height: 34rem; }
   .plan-views { min-height: 20rem; }
@@ -508,3 +505,25 @@ input[type="range"].needs-touch { animation: touch-ring 1.8s ease-in-out infinit
 @media (prefers-reduced-motion: reduce) {
   .ready-btn.pulse-new { animation: none; box-shadow: 0 0 0 .2rem var(--orange); }
 }
+
+/* ---------- example cars: one at a time ---------- */
+.examples-dialog { max-width: 40rem; width: 92vw; padding: .9rem 1.2rem; }
+.examples-dialog h2 { margin: 0; }
+.examples-dialog > .mini { margin: .2rem 0 .5rem; }
+.ex-nav { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .6rem; }
+.ex-arrow { width: 3rem; height: 3rem; min-height: 0; padding: 0; border-radius: 50%; font-size: 1.3rem; color: var(--yellow); }
+.ex-head { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
+.ex-head h3 { margin: 0; font-size: 1.3rem; }
+.ex-best { margin: .1rem 0 0; color: var(--yellow); }
+.ex-pic { display: block; width: 100%; height: 9rem; margin-top: .45rem; }
+.ex-parts { text-align: center; margin: 0 0 .4rem; }
+.ex-stats { display: grid; grid-template-columns: 1fr 1fr; gap: .3rem .5rem; }
+.ex-stat { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: .4rem;
+  background: var(--panel-2); border-radius: .5rem; padding: .2rem .5rem; font-size: .9rem; }
+.ex-stat .ex-label { white-space: nowrap; font-weight: 700; }
+.ex-stat small { grid-column: 1 / -1; color: var(--muted); font-size: .8rem; }
+.ex-stat.star { box-shadow: inset 0 0 0 3px var(--yellow); }
+.ex-stat.star small { color: var(--yellow); font-weight: 800; }
+.ex-foot { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-top: .7rem; }
+.ex-dots { display: flex; gap: .35rem; }
+.ex-dots button { width: 2.6rem; min-height: 2.6rem; padding: 0; font-size: 1.15rem; }
