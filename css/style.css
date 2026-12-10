@@ -228,7 +228,7 @@ input[type="color"] {
 .wheel-btn svg { width: 2.75rem; height: 2.75rem; }
 .wheel-btn .mini { margin: 0; font-size: .8rem; }
 
-.stage { display: grid; grid-template-columns: 1fr minmax(18rem, 21rem); gap: .75rem; padding: .5rem .75rem; min-height: 0; }
+.stage { display: grid; grid-template-columns: 1fr minmax(19.5rem, 23rem); gap: .75rem; padding: .5rem .75rem; min-height: 0; }
 .stage-left { display: flex; flex-direction: column; gap: .5rem; min-height: 0; }
 .stage-right { display: flex; flex-direction: column; gap: .5rem; min-height: 0; }
 .stage-scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: .4rem; padding-right: 2px; }
@@ -249,19 +249,24 @@ input[type="color"] {
 .car-key span.k-icon svg { height: 1.15rem; width: auto; flex: none; }
 
 .target-card { border: 2px solid var(--yellow-dim); padding: .5rem .65rem; }
-.target-card .who { margin: .05rem 0 .25rem; font-size: .92rem; }
-.tc { font-size: .88rem; }
-.tc th { text-align: left; font-weight: 600; color: var(--muted); font-size: .78rem; padding: 0 .2rem .1rem; }
-.tc td { padding: .1rem .2rem; border-top: 1px solid #2a2a2a; white-space: nowrap; }
+.target-card .who { margin: .05rem 0 .25rem; font-size: .88rem; }
+/* small enough that "mid-size Sedan" or "≤ 0.200 kWh/km" never pushes the card wider */
+.tc { font-size: .8rem; table-layout: fixed; }
+.tc th { text-align: left; font-weight: 600; color: var(--muted); font-size: .72rem; padding: 0 .15rem .1rem; }
+.tc th:first-child { width: 36%; }
+.tc th:last-child { text-align: right; }
+.tc td { padding: .08rem .15rem; border-top: 1px solid #2a2a2a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tc td.goal { color: var(--yellow); }
 .tc td.now { text-align: right; }
-.tc td.now .mark { display: inline-block; width: 1.1em; text-align: center; }
-.tc .num-b { color: var(--muted); font-size: .8rem; }
-.tc .val { font-size: .82rem; font-weight: 700; }
+.tc td.now .mark { display: inline-block; width: 1em; text-align: center; }
+.tc .val { font-size: .76rem; font-weight: 700; }
 .tc td.goal .val { color: var(--yellow); }
-.tc .stars { font-size: .85rem; letter-spacing: 0; }
+.tc .stars { font-size: .78rem; letter-spacing: 0; }
 .tc tr.off td { color: #888; }
-.target-card .mini { margin: .1rem 0 0; font-size: .8rem; }
+.tc-foot { display: flex; align-items: center; justify-content: space-between; gap: .4rem; margin-top: .2rem; }
+.target-card .mini { margin: 0; font-size: .76rem; }
+.view-toggle { min-height: 1.9rem; padding: .1rem .5rem; font-size: .76rem; font-weight: 700; white-space: nowrap; }
+.view-toggle[aria-pressed="true"] { box-shadow: none; }
 .stats { display: flex; flex-direction: column; gap: .3rem; }
 .stat { background: var(--panel); border-radius: .6rem; padding: .3rem .6rem; }
 .stat-top { display: flex; justify-content: space-between; font-size: .92rem; }

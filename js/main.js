@@ -272,37 +272,42 @@ function renderTargetCard(car) {
   const tested = last && physicsKey(last.design) === physicsKey(design) ? last.summary : null;
   const live = { cost: car.totalCost, seats: car.seats, suitcases: car.suitcases };
   const targets = activeTargets();
-  const counted = new Set(['seats', 'suitcases']); // show the actual number next to the stars
+  // Stars or numbers: a button switches the whole card. Exact (bonus) targets have no stars,
+  // so their rows always show numbers.
+  const numbers = save.cardView === 'numbers';
+  // short words so the card stays narrow: "sedan", "SUV", "pickup or van"; energy goals have 2 decimals
+  const shortBody = (id) => { const n = findBody(id).name; return n === 'SUV' ? n : n.toLowerCase(); };
+  const shortBodies = (ids) => [...new Set(ids.map(shortBody))].join(' or ');
+  const goalText = (m, t) => (m.id === 'kwhPerKm' ? `≤ ${goalValue(m, t).toFixed(2)} kWh/km` : goalShort(m, t));
   const mark = (ok) => `<span class="mark ${ok === null ? '' : ok ? 'ok' : 'no'}">${ok === null ? '' : ok ? '✓' : '✗'}</span>`;
   let rows = METRICS.map((m) => {
     const t = targets[m.id];
     const gv = goalValue(m, t);
-    const exact = typeof t === 'object';
+    const asNumber = numbers || typeof t === 'object';
     const v = m.id in live ? live[m.id] : tested ? tested[m.id] : null;
     let now = '<span class="q" title="Test the car to find out">?</span>';
     if (v !== null) {
       const ok = gv === null ? null : (m.low ? v <= gv + 1e-9 : v >= gv - 1e-9);
-      // the ✓/✗ always takes the same space (empty when there's no target) so the stars line up
-      now = exact
-        ? `<span class="val">${m.fmt(v)}</span>${mark(ok)}`
-        : `${starsHtml(starsFor(m, v))}${counted.has(m.id) ? ` <span class="num-b">(${v})</span>` : ''}${mark(ok)}`;
+      // the ✓/✗ always takes the same space (empty when there's no target) so things line up
+      now = `${asNumber ? `<span class="val">${m.fmt(v)}</span>` : starsHtml(starsFor(m, v))}${mark(ok)}`;
     }
     let goal = '<span class="q">none</span>';
-    if (gv !== null) {
-      goal = exact ? `<span class="val">${goalShort(m, t)}</span>` : `${starsHtml(t)}${counted.has(m.id) ? ` <span class="num-b">(${gv})</span>` : ''}`;
-    }
+    if (gv !== null) goal = asNumber ? `<span class="val">${goalText(m, t)}</span>` : starsHtml(t);
     return `<tr class="${gv === null ? 'off' : ''}"><td>${m.icon} ${m.label}</td><td class="goal">${goal}</td><td class="now">${now}</td></tr>`;
   }).join('');
   if (targets.bodies) {
-    rows = `<tr><td>🚙 Body</td><td class="goal"><span class="val">${bodyList(targets.bodies)}</span></td>
-      <td class="now"><span class="val">${bodyName(car.body.id)}</span>${mark(targets.bodies.includes(car.body.id))}</td></tr>${rows}`;
+    rows = `<tr><td>🚙 Body</td><td class="goal"><span class="val">${shortBodies(targets.bodies)}</span></td>
+      <td class="now"><span class="val">${shortBody(car.body.id)}</span>${mark(targets.bodies.includes(car.body.id))}</td></tr>${rows}`;
   }
   const ch = challenge();
   $('#target-card').innerHTML = `
     <div class="mc-label">${ch ? missionLabel(ch.id) : 'Our car is for'}</div>
     <p class="who">${whoText() ? esc(whoText()) : '<i>(you haven\'t said yet: go back to Plan)</i>'}</p>
     <table class="tc"><thead><tr><th>Target</th><th>Goal</th><th>Now</th></tr></thead><tbody>${rows}</tbody></table>
-    <p class="mini">${tested ? '✓ = hits the target.' : '? = test the car to find out.'}</p>`;
+    <div class="tc-foot">
+      <span class="mini">${tested ? '✓ = hits the target.' : '? = test the car to find out.'}</span>
+      <button type="button" class="view-toggle" id="card-view" aria-pressed="${numbers}">${numbers ? '⭐ Show stars' : '🔢 Show numbers'}</button>
+    </div>`;
 }
 
 function renderDesigner() {
@@ -647,6 +652,13 @@ function bindEvents() {
   $('#accent').addEventListener('input', (e) => changeDesign({ accent: e.target.value }));
 
   $('#run-btn').addEventListener('click', runTests);
+  // stars <-> numbers on the target card (remembered)
+  $('#target-card').addEventListener('click', (e) => {
+    if (!e.target.closest('#card-view')) return;
+    save.cardView = save.cardView === 'numbers' ? 'stars' : 'numbers';
+    persist();
+    renderTargetCard(buildVehicle(design));
+  });
   $('#retest-btn').addEventListener('click', runTests);
   $('#back-btn').addEventListener('click', () => showView('view-design'));
   $('#targets-btn').addEventListener('click', () => showView('view-plan'));
