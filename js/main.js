@@ -606,9 +606,6 @@ function changeDesign(changes) {
 }
 
 // ---------- step 4: results ----------
-function hitsFor(s) {
-  return Object.fromEntries(checkTargets(s, activeTargets()).list.filter((x) => x.active).map((x) => [x.metric.id, x.ok]));
-}
 
 function verdictText(chk) {
   const ch = challenge();
@@ -667,13 +664,15 @@ function markDone(id) {
 }
 
 /** Target column text: the number to beat (star targets too), or the bodies allowed. */
+/** Target column: stars and the number (bonus targets are exact numbers, so just the number). */
 function targetCell(x) {
   if (!x.active) return '<span class="q">no target</span>';
-  if (x.metric.id === 'body') return `<span class="val">${bodyList(x.target)}</span>`;
-  return `<span class="val">${goalShort(x.metric, x.target)}</span>`;
+  if (x.metric.id === 'body') return `<b>${bodyList(x.target)}</b>`;
+  const num = `<small>${goalShort(x.metric, x.target)}</small>`;
+  return typeof x.target === 'number' ? `${starsHtml(x.target)}${num}` : num;
 }
 /** Result column: stars and the number (or the body). */
-const valueCell = (x) => (x.metric.id === 'body' ? `<small>${x.metric.fmt(x.value)}</small>` : `${starsHtml(x.stars)}<small>${x.metric.fmt(x.value)}</small>`);
+const valueCell = (x) => (x.metric.id === 'body' ? `<b>${x.metric.fmt(x.value)}</b>` : `${starsHtml(x.stars)}<small>${x.metric.fmt(x.value)}</small>`);
 
 function renderResults() {
   if (!last) return;
@@ -691,35 +690,77 @@ function renderResults() {
   renderSaveSpot(allHit);
   if (autoSave) flash('🎉 It beat the challenge! Car saved ✓');
   renderNextMission(allHit);
-  $('#targets-btn').textContent = ch ? '👤 Customer' : '🎯 Targets';
   $('#results-table').innerHTML = `<table class="res">
-    <thead><tr><th></th><th></th><th>Our car</th><th>Our target</th><th></th></tr></thead>
+    <thead><tr><th></th><th></th><th>${ch ? `${esc(ch.who)}'s target` : 'Our target'}</th><th>Our car</th><th></th></tr></thead>
     <tbody>${chk.list.map((x) => `<tr class="${!x.active ? 'off' : x.ok ? 'ok' : 'no'}">
       <td class="ri">${x.metric.icon}</td>
-      <td title="${x.metric.what}">${x.metric.label}</td>
-      <td class="rv">${valueCell(x)}</td>
+      <td class="rl" title="${x.metric.what}">${x.metric.label}</td>
       <td class="rt">${targetCell(x)}</td>
+      <td class="rv">${valueCell(x)}</td>
       <td class="rc">${!x.active ? '' : x.ok ? '✅' : '❌'}</td></tr>`).join('')}</tbody>
-  </table>
-  <p class="verdict ${chk.total && chk.met === chk.total ? 'ok' : 'no'}">${verdictText(chk)}</p>
-  ${s.keptUp ? '' : '<p class="bad">🐢 Your car could not keep up with traffic!</p>'}`;
+  </table>`;
+  $('#results-verdict').innerHTML = `<p class="verdict ${allHit ? 'ok' : 'no'}">${verdictText(chk)}</p>
+    ${s.keptUp ? '' : '<p class="bad">🐢 Your car could not keep up with traffic!</p>'}`;
   $('#hints').innerHTML = makeHints(r, activeTargets()).map((h) => `<li>${h}</li>`).join('');
   // Nothing missed (or no targets): there's nothing to explain, so the hints are just cool facts.
   const missedAny = chk.met < chk.total || !s.keptUp;
   $('#hints-title').textContent = missedAny ? '💡 Why?' : '💡 Did you know?';
-  renderCompare();
   updateGuide();
 }
 
-function renderCompare() {
-  const cols = [];
-  if (last) cols.push({ label: '🧪 Our car', design: last.design, s: last.summary, cls: 'current', hits: hitsFor(last.summary) });
-  const saved = savedCar();
-  if (saved && (!last || carKey(saved.design) !== carKey(last.design))) {
-    cols.push({ label: '💾 Our saved car', design: saved.design, s: saved.summary, cls: 'final', hits: hitsFor(saved.summary) });
+// ---------- compare two cars ----------
+const cmpCache = new Map();
+/** Test results for any design (cached: the same car always gets the same results). */
+function summaryFor(d) {
+  const key = carKey(d);
+  if (!cmpCache.has(key)) cmpCache.set(key, summarize(runAllTests(fixDesign(d))));
+  return cmpCache.get(key);
+}
+/** Every car we can compare: the car we are building, our saved cars, and the example cars. */
+function compareCars() {
+  const cars = [];
+  if (buildDone()) cars.push({ id: 'now', group: '🧪 Our car', label: '🧪 Our car now', design: { ...design } });
+  for (const id of missionIds()) {
+    const f = save.finals[id];
+    if (f) cars.push({ id: `saved-${id}`, group: '💾 Our saved cars', label: `💾 ${missionLabel(id)}`, design: f.design });
   }
-  $('#compare').innerHTML = `${starTable([...cols, ...recordCols()], { parts: false })}
-    <p class="mini"><span class="key-hit">Green</span> = hits our target · <span class="key-miss">Red</span> = misses it · <span class="key-star">Yellow box</span> = the record. No car is good at everything!</p>`;
+  for (const info of RECORD_INFO) {
+    cars.push({ id: `rec-${info.id}`, group: '🚗 Example cars', label: `${info.icon} ${info.name}`, design: RECORDS[info.id].design, summary: RECORDS[info.id].summary });
+  }
+  return cars;
+}
+let cmpPick = { a: null, b: null };
+function openCompare() {
+  const cars = compareCars();
+  const has = (id) => cars.some((c) => c.id === id);
+  // keep earlier choices; else our car vs. this challenge's saved car (or the first example car)
+  let a = has(cmpPick.a) ? cmpPick.a : cars[0].id;
+  const savedHere = `saved-${save.mission}`;
+  let b = has(cmpPick.b) ? cmpPick.b : (has(savedHere) && savedHere !== a ? savedHere : cars.find((c) => c.id.startsWith('rec-') && c.id !== a).id);
+  if (a === b) b = cars.find((c) => c.id !== a).id;
+  cmpPick = { a, b };
+  const options = (sel) => [...new Set(cars.map((c) => c.group))].map((g) => `<optgroup label="${g}">${cars.filter((c) => c.group === g)
+    .map((c) => `<option value="${c.id}"${c.id === sel ? ' selected' : ''}>${esc(c.label)}</option>`).join('')}</optgroup>`).join('');
+  $('#cmp-a').innerHTML = options(a);
+  $('#cmp-b').innerHTML = options(b);
+  renderCompare(cars);
+  $('#compare-dialog').showModal();
+}
+function renderCompare(cars = compareCars()) {
+  const [A, B] = [cmpPick.a, cmpPick.b].map((id) => {
+    const c = cars.find((x) => x.id === id);
+    return { ...c, s: c.summary ?? summaryFor(c.design) };
+  });
+  const better = (m, x, y) => (x === y || (!Number.isFinite(x) && !Number.isFinite(y)) ? false : m.low ? x < y : x > y);
+  const cell = (m, car, other, side) => {
+    const v = car.s[m.id];
+    return `<div class="cmp-cell ${side}${better(m, v, other.s[m.id]) ? ' better' : ''}">${starsHtml(starsFor(m, v))}<small>${m.fmt(v)}</small></div>`;
+  };
+  $('#cmp-body').innerHTML = `
+    <svg class="cmp-pic" viewBox="10 45 590 195" role="img" aria-label="${esc(A.label)}">${carSvg(A.design)}</svg><span></span>
+    <svg class="cmp-pic" viewBox="10 45 590 195" role="img" aria-label="${esc(B.label)}">${carSvg(B.design)}</svg>
+    <p class="mini cmp-parts">${partsText(A.design)}</p><span></span><p class="mini cmp-parts">${partsText(B.design)}</p>
+    ${METRICS.map((m) => `${cell(m, A, B, 'a')}<div class="cmp-label" title="${m.what}">${m.icon} ${m.label}</div>${cell(m, B, A, 'b')}`).join('')}`;
 }
 
 /** Save button: replace the saved car with this one (only if it beats the mission). */
@@ -946,6 +987,10 @@ function bindEvents() {
   $('#help-btn').addEventListener('click', () => $('#help-dialog').showModal());
   $('#help-close').addEventListener('click', () => $('#help-dialog').close());
   $('#examples-btn').addEventListener('click', openExamples);
+  $('#compare-btn').addEventListener('click', openCompare);
+  $('#compare-close').addEventListener('click', () => $('#compare-dialog').close());
+  $('#cmp-a').addEventListener('change', (e) => { cmpPick.a = e.target.value; renderCompare(); });
+  $('#cmp-b').addEventListener('change', (e) => { cmpPick.b = e.target.value; renderCompare(); });
   $('#examples-close').addEventListener('click', () => $('#examples-dialog').close());
   $('#ex-prev').addEventListener('click', () => stepExample(-1));
   $('#ex-next').addEventListener('click', () => stepExample(1));

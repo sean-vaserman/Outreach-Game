@@ -14,7 +14,7 @@ A small web game for grade 5–6 students about the tradeoffs in electric vehicl
     - Green "Ready to test!".
   - Clicking the orange button opens the warnings in a pop-up. A new warning makes it pulse orange, in every challenge, until the warnings are opened.
   - Both Test buttons (top bar and bottom right) are grey while the car is unbuilt and orange while there are warnings. Pressing either one then opens a pop-up that explains what is missing or asks "are you sure?".
-  - In Challenge 1 only, slowly pulsing buttons show what to click next. The Test button pulses only when the car is ready.
+  - In Challenge 1 only, slowly pulsing buttons show what to click next. The Test button pulses only when the car is ready. Pulses are drawn inside each button's border, so they never cover anything next to it.
 - **Saved cars.** The first car that beats a challenge is saved automatically, and Results shows "✓ Saved". Only a car that beats the challenge can be saved. A different winning car gets a **💾 Save this car** button that replaces the saved one. Each challenge keeps its own saved car, which loads when the group switches back to that challenge.
 - **🏆 10 bonus challenges.** They unlock after the main activity, one at a time, and get harder from 1 to 10:
   - First car, Construction site, Taxi, Delivery van, Soccer team, Track day, Mountain guide, Horse farm, Road trip, and the Do-it-all car.
@@ -41,7 +41,9 @@ In a challenge, the game gives the customer's story and targets. For their own c
    - **Speed test:** 0–100 km/h, then on to top speed.
    - **Energy test:** stop signs in a 60 km/h town, then a 100 km/h highway.
    - **Towing test:** up a steep hill with every seat full and every suitcase packed. Heavier loads are added until the car can't climb, or the load is too heavy for the car to control (more than 1.25× the loaded car).
-4. **Results:** which targets they hit (in stars), "Why?" hints, and their car side by side with the four **record cars**.
+4. **Results:** each target next to their car's result, both as stars and numbers, with ✅ or ❌. There are also "Why?" hints (or cool facts when every target is hit). The buttons along the bottom are: ← Back to plan, Change car, Test again, and Save / Next challenge.
+
+**⚖️ Compare cars** (top right) puts two cars side by side. Each side has a dropdown with the car being built, every saved car (one per challenge), and the four example cars. For each target, the better car is shown in green.
 
 There are four record cars. The **🚗 Examples** button (top right) shows them one at a time, with ◀ ▶ arrows. Each one is the best possible car at one thing:
 - the fastest (highest top speed);

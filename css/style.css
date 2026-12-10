@@ -328,38 +328,48 @@ input[type="color"] {
 .limit-sign b { font-size: 1.4rem; }
 
 /* ---------- 4 results ---------- */
-#view-results { display: grid; grid-template-columns: minmax(24rem, 0.85fr) 1.15fr; gap: .9rem; padding: .5rem .9rem; overflow: hidden; }
+#view-results { display: grid; grid-template-columns: 1.1fr .9fr; grid-template-rows: minmax(0, 1fr) auto; gap: .5rem 1.4rem; padding: .5rem .9rem .6rem; overflow: hidden; }
 .results-left, .results-right { overflow-y: auto; min-height: 0; padding-right: .25rem; }
 .results-left h2 { font-size: 1.3rem; }
-.results-left h3 { margin: .35rem 0 .2rem; }
-.results-head { display: flex; align-items: center; justify-content: space-between; }
-#results-car { width: 8rem; height: 2.5rem; display: block; }
-.res td { height: 1.72rem; }
+.results-left { display: flex; flex-direction: column; }
+#results-table { flex: 1; min-height: 0; }
+#results-table .res { height: 100%; }
+.results-right { display: flex; flex-direction: column; }
+.results-right h3 { margin: .35rem 0 .25rem; }
+#results-car { width: 100%; height: 8.5rem; display: block; flex: none; }
+.results-bar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding-top: .5rem; border-top: 1px solid var(--line); }
+.results-bar .spacer { flex: 1; }
+.results-bar button { min-height: 2.9rem; padding: .3rem .9rem; font-weight: 700; }
+.results-bar .big-btn { font-size: 1.1rem; }
+.results-bar .next-mission { background: var(--good); border-color: var(--good); color: #052; }
+.res { width: 100%; }
+.res td { height: 2.2rem; }
+.res thead th { height: 1.4rem; }
 .who-quote { margin: 0 0 .15rem; color: var(--muted); line-height: 1.25;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .who-quote b { color: var(--text); }
-.res th { text-align: right; font-size: .82rem; color: var(--muted); font-weight: 600; padding: .1rem .4rem; }
-.res td { padding: .05rem .4rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
-.res .ri { font-size: 1.2rem; width: 2rem; }
-.res .rv { text-align: right; font-weight: 800; font-size: 1.05rem; white-space: nowrap; }
-.res .rv small { display: inline-block; min-width: 6.2rem; margin-left: .4rem; font-size: .9rem; color: var(--muted); font-weight: 600; text-align: left; }
+.res th { text-align: left; font-size: .85rem; color: var(--muted); font-weight: 600; padding: .1rem .4rem; }
+.res td { padding: .05rem .4rem; border-bottom: 1px solid var(--line); vertical-align: middle; font-size: 1.05rem; }
+.res .ri { font-size: 1.25rem; width: 2rem; }
+.res .rl { font-weight: 700; }
+.res .rt, .res .rv { white-space: nowrap; }
+.res .rt .stars, .res .rv .stars { font-size: 1.1rem; }
+.res .rt small, .res .rv small { display: inline-block; margin-left: .5rem; font-size: .95rem; font-weight: 700; }
+.res .rt small { color: var(--yellow); }
+.res .rt small:first-child { margin-left: 0; }
+.res .rv small { color: var(--muted); }
 .res tr.ok .rv small { color: var(--good); }
 .res tr.no .rv small { color: var(--bad); }
-.res .rv .stars { font-size: 1.05rem; }
-.res .rt { text-align: right; color: var(--muted); white-space: nowrap; }
-.res .rt .stars { font-size: .95rem; }
-.res .rc { text-align: center; font-size: 1.1rem; width: 2rem; }
+.res .rc { text-align: center; font-size: 1.15rem; width: 2rem; }
 .res tr.off td { color: #888; }
 .res tr.off .stars { opacity: .6; }
 .bad { color: var(--bad); font-weight: 700; }
 .hints { margin: 0; padding-left: 0; list-style: none; }
-.hints li { background: var(--panel); border-radius: .5rem; padding: .2rem .5rem; margin-bottom: .25rem; font-size: .86rem; line-height: 1.22; }
-.verdict { font-weight: 800; font-size: 1.1rem; margin: .3rem 0; }
+.hints li { background: var(--panel); border-radius: .5rem; padding: .35rem .6rem; margin-bottom: .35rem; font-size: .95rem; line-height: 1.3; }
+.verdict { font-weight: 800; font-size: 1.25rem; margin: .3rem 0; text-align: center; }
 .verdict.ok { color: var(--good); }
 .verdict.no { color: var(--yellow); }
 .btn-row { display: flex; flex-wrap: wrap; gap: .5rem; }
-.results-right h3 { margin: .4rem 0 .2rem; }
-.results-right > .mini, #compare > .mini { margin: .2rem 0 0; line-height: 1.25; }
 /* car descriptions above the star columns: at most 2 lines */
 .stbl thead th .mini { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
@@ -444,11 +454,19 @@ dd { margin: 0 0 0 .9rem; }
 
 /* ---------- guided build ---------- */
 /* slowly pulsing: "click me next" (first challenge only) */
+/* drawn inside the element's border (an inset outline), so it never covers or gets clipped by what is around it */
 @keyframes pulse-glow {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 189, 56, 0); }
-  50% { box-shadow: 0 0 0 .32rem rgba(255, 189, 56, .6); }
+  0%, 100% { outline-color: rgba(255, 189, 56, 0); background-color: var(--pulse-bg, transparent); }
+  50% { outline-color: rgba(255, 189, 56, .95); background-color: var(--pulse-bg-on, rgba(255, 189, 56, .14)); }
 }
-.pulse { animation: pulse-glow 2.2s ease-in-out infinite; border-radius: .6rem; }
+.pulse { animation: pulse-glow 2.2s ease-in-out infinite; border-radius: .6rem; outline: .22rem solid rgba(255, 189, 56, 0); outline-offset: -.22rem; }
+button.pulse { --pulse-bg: var(--panel-2); --pulse-bg-on: #3a2e12; }
+/* filled buttons (yellow, green): a dark ring inside, and a little brighter */
+@keyframes pulse-fill {
+  0%, 100% { outline-color: rgba(17, 17, 17, 0); filter: none; }
+  50% { outline-color: rgba(17, 17, 17, .6); filter: brightness(1.12); }
+}
+.big-btn.pulse { animation-name: pulse-fill; outline-offset: -.42rem; }
 .cards4.pulse, .seg.pulse { border-radius: .7rem; }
 /* a slider that still needs to be touched */
 @keyframes touch-ring {
@@ -457,7 +475,9 @@ dd { margin: 0 0 0 .9rem; }
 }
 input[type="range"].needs-touch { animation: touch-ring 1.8s ease-in-out infinite; border-radius: 1rem; }
 @media (prefers-reduced-motion: reduce) {
-  .pulse, input[type="range"].needs-touch { animation: none; box-shadow: 0 0 0 .2rem var(--yellow); }
+  .pulse { animation: none; outline-color: var(--yellow); }
+  .big-btn.pulse { outline-color: #111; }
+  input[type="range"].needs-touch { animation: none; box-shadow: 0 0 0 .2rem var(--yellow); }
 }
 
 /* the middle view before there is a car to draw */
@@ -489,10 +509,10 @@ input[type="range"].needs-touch { animation: touch-ring 1.8s ease-in-out infinit
 .ready-count { display: inline-block; min-width: 1.4em; padding: 0 .35em; margin-left: .2rem; border-radius: 1em; background: var(--orange); color: #111; font-size: .85em; }
 /* a new warning: pulse orange (any challenge) until the warnings are opened */
 @keyframes pulse-orange {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(249, 115, 22, 0); }
-  50% { box-shadow: 0 0 0 .35rem rgba(249, 115, 22, .65); }
+  0%, 100% { outline-color: rgba(249, 115, 22, 0); background-color: #3a1f0a; }
+  50% { outline-color: rgba(249, 115, 22, 1); background-color: #5a2d0c; }
 }
-.ready-btn.pulse-new { animation: pulse-orange 1.6s ease-in-out infinite; }
+.ready-btn.pulse-new { animation: pulse-orange 1.6s ease-in-out infinite; outline: .25rem solid rgba(249, 115, 22, 0); outline-offset: -.25rem; }
 /* the two test buttons: grey while the car is not built, orange while there are warnings
    (still clickable: a click explains what is missing) */
 #run-btn.greyed, .steps button.greyed { background: #2b2b2b; border-color: #444; color: #888; }
@@ -503,7 +523,7 @@ input[type="range"].needs-touch { animation: touch-ring 1.8s ease-in-out infinit
 #run-btn.warned:hover, .steps button.warned:hover { background: #fb8a3c; border-color: #fb8a3c; }
 .check-dialog .warn-list li { margin: .3rem 0; padding: .35rem .6rem; border-radius: .5rem; background: #3a1f0a; border-left: 4px solid var(--orange); }
 @media (prefers-reduced-motion: reduce) {
-  .ready-btn.pulse-new { animation: none; box-shadow: 0 0 0 .2rem var(--orange); }
+  .ready-btn.pulse-new { animation: none; outline-color: var(--orange); }
 }
 
 /* ---------- example cars: one at a time ---------- */
@@ -527,3 +547,26 @@ input[type="range"].needs-touch { animation: touch-ring 1.8s ease-in-out infinit
 .ex-foot { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-top: .7rem; }
 .ex-dots { display: flex; gap: .35rem; }
 .ex-dots button { width: 2.6rem; min-height: 2.6rem; padding: 0; font-size: 1.15rem; }
+
+/* ---------- compare two cars ---------- */
+.compare-dialog { max-width: 50rem; width: 94vw; padding: .9rem 1.2rem; }
+.compare-dialog h2 { margin: 0 0 .4rem; }
+.cmp-pick, .cmp-body { display: grid; grid-template-columns: 1fr 8.5rem 1fr; align-items: center; column-gap: .5rem; }
+.cmp-pick select { font: inherit; font-weight: 700; color: var(--text); background: var(--panel-2); border: 2px solid var(--yellow-dim);
+  border-radius: .6rem; min-height: 2.6rem; padding: .2rem .5rem; width: 100%; cursor: pointer; }
+.cmp-pick select:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+.cmp-vs { text-align: center; font-weight: 800; color: var(--yellow); font-size: 1.1rem; }
+.cmp-body { row-gap: .2rem; margin-top: .3rem; }
+.cmp-pic { display: block; width: 100%; height: 5.4rem; }
+.cmp-parts { text-align: center; margin: 0 0 .2rem; line-height: 1.2; }
+.cmp-label { text-align: center; font-weight: 700; font-size: .92rem; white-space: nowrap; }
+.cmp-cell { display: flex; align-items: center; gap: .5rem; background: var(--panel-2); border-radius: .5rem; padding: .15rem .6rem; min-height: 2.05rem; border: 2px solid transparent; }
+.cmp-cell.a { justify-content: flex-end; }
+.cmp-cell.a small { order: -1; }
+.cmp-cell small { color: var(--muted); font-size: .88rem; font-weight: 700; white-space: nowrap; }
+.cmp-cell .stars { font-size: 1rem; white-space: nowrap; }
+.cmp-cell.better { background: #12301e; border-color: var(--good); }
+.cmp-cell.better small { color: var(--good); }
+.key-better { color: var(--good); font-weight: 800; }
+.compare-dialog .ex-foot .mini { margin: 0; }
+.compare-dialog .ex-foot { margin-top: .5rem; }

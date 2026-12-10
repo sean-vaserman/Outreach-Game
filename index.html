@@ -18,6 +18,7 @@
     <div class="top-actions">
       <button id="help-btn" class="ghost">❓ How to play</button>
       <button id="examples-btn" class="ghost">🚗 Examples</button>
+      <button id="compare-btn" class="ghost">⚖️ Compare cars</button>
       <button id="print-btn" class="ghost">🖨️ Print</button>
       <button id="reset-btn" class="ghost small">Start over</button>
     </div>
@@ -179,26 +180,24 @@
     <!-- ============ STEP 4: RESULTS ============ -->
     <section id="view-results" class="view" hidden>
       <div class="results-left">
-        <div class="results-head">
-          <h2>📋 Our results</h2>
-          <svg id="results-car" viewBox="0 50 600 200" aria-hidden="true"></svg>
-        </div>
+        <h2>📋 Our results</h2>
         <p id="results-who" class="who-quote"></p>
         <div id="results-table"></div>
+      </div>
+      <div class="results-right">
+        <svg id="results-car" viewBox="0 50 600 200" aria-hidden="true"></svg>
+        <div id="results-verdict"></div>
         <h3 id="hints-title">💡 Why?</h3>
         <ul id="hints" class="hints"></ul>
       </div>
-      <div class="results-right">
-        <div class="btn-row">
-          <button id="next-mission" class="big-btn next-mission" hidden></button>
-          <button id="save-btn" class="big-btn" title="Save this car instead of the one we saved before" hidden>💾 Save this car</button>
-          <span id="saved-label" class="saved-label" title="This car is saved for this challenge" hidden>✓ Saved</span>
-          <button id="back-btn" class="ghost">🔧 Change car</button>
-          <button id="retest-btn" class="ghost">🔁 Test again</button>
-          <button id="targets-btn" class="ghost">🎯 Targets</button>
-        </div>
-        <h3>🚗 Our car vs. the record cars</h3>
-        <div id="compare"></div>
+      <div class="results-bar">
+        <button id="targets-btn" class="ghost">← Back to plan</button>
+        <button id="back-btn" class="ghost">🔧 Change car</button>
+        <button id="retest-btn" class="ghost">🔁 Test again</button>
+        <span class="spacer"></span>
+        <span id="saved-label" class="saved-label" title="This car is saved for this challenge" hidden>✓ Saved</span>
+        <button id="save-btn" class="big-btn" title="Save this car instead of the one we saved before" hidden>💾 Save this car</button>
+        <button id="next-mission" class="big-btn next-mission" hidden></button>
       </div>
     </section>
   </main>
@@ -219,6 +218,21 @@
   <div class="ex-foot">
     <div id="ex-dots" class="ex-dots" role="group" aria-label="Pick a car"></div>
     <button id="examples-close" class="big-btn">Close</button>
+  </div>
+</dialog>
+
+<!-- two cars side by side: example cars, our saved cars and the car we are building -->
+<dialog id="compare-dialog" class="compare-dialog" aria-labelledby="compare-title">
+  <h2 id="compare-title">⚖️ Compare cars</h2>
+  <div class="cmp-pick">
+    <select id="cmp-a" aria-label="First car"></select>
+    <span class="cmp-vs">vs</span>
+    <select id="cmp-b" aria-label="Second car"></select>
+  </div>
+  <div id="cmp-body" class="cmp-body"></div>
+  <div class="ex-foot">
+    <p class="mini"><span class="key-better">Green</span> = better at that target. No car is good at everything!</p>
+    <button id="compare-close" class="big-btn">Close</button>
   </div>
 </dialog>
 
@@ -245,7 +259,7 @@
     <li>After both challenges, design <b>your own car</b>: decide who it's for and give each target 0 to 5 stars. More stars = a harder target.</li>
     <li>Then try the <b>🏆 Bonus</b> challenges: 10 customers, each harder than the last.</li>
     <li><b>Build:</b> pick a body, seats, motors and a battery. Then make it look cool!</li>
-    <li>Not sure where to start? Press <b>🚗 Examples</b> (top right) to see 4 cars that are each the best at one thing.</li>
+    <li>Not sure where to start? Press <b>🚗 Examples</b> (top right) to see 4 cars that are each the best at one thing. Press <b>⚖️ Compare cars</b> to put any two cars side by side.</li>
     <li><b>Test:</b> press <b>🏁 Test our car!</b> and watch 3 tests.</li>
     <li><b>Results:</b> did your car hit your targets? Change it and test again!</li>
     <li>The first car that beats a challenge is <b>saved</b> for you. Found a better one? Press <b>💾 Save this car</b>. Print it when you're done!</li>
