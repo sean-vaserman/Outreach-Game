@@ -8,7 +8,7 @@ import { DEFAULT_DESIGN, BODIES, TOW_LEVELS } from '../js/data.js';
 import { DRIVE, CITY_END, cycleStats } from '../js/cycles.js';
 import { cabinLayout } from '../js/layout.js';
 import { RECORD_DESIGNS } from '../js/records.js';
-import { METRICS, CHALLENGES, challengeTargets, starsFor, checkTargets, clampTargets, defaultTargets } from '../js/goals.js';
+import { METRICS, CHALLENGES, BONUS, challengeTargets, starsFor, checkTargets, clampTargets, defaultTargets } from '../js/goals.js';
 
 const run = (changes) => summarize(runAllTests({ ...DEFAULT_DESIGN, ...changes }));
 const base = run({});
@@ -203,4 +203,40 @@ test('challenges: not too easy, but many different cars can win', () => {
     assert.ok(kinds.size >= 8, `${ch.id}: only ${kinds.size} kinds of car win`);
     assert.ok(bodies.size >= 3, `${ch.id}: only ${bodies.size} bodies win`);
   }
+});
+
+test('tight fit: big batteries and large motors cost much more in a small body', () => {
+  const fit = (changes) => buildVehicle({ ...DEFAULT_DESIGN, ...changes }).cost.fit;
+  assert.equal(fit({ body: 'hatch', battery: 40, motor: 'medium' }), 0, 'a small battery fits easily');
+  assert.ok(fit({ body: 'coupe', seats: 2, battery: 100, motor: 'large', drive: 'awd' }) > 30000);
+  assert.ok(fit({ body: 'coupe', seats: 2, battery: 90 }) > fit({ body: 'fullsedan', seats: 2, battery: 90 }), 'same battery costs more in a small body');
+  assert.equal(fit({ body: 'van', seats: 2, battery: 150, motor: 'large' }), 0, 'a big van has room');
+  const fastest = run({ body: 'coupe', shape: 'sporty', seats: 2, motor: 'large', drive: 'awd', battery: 100 });
+  assert.ok(fastest.cost > 90000, `fastest coupe costs ${Math.round(fastest.cost)}`);
+});
+
+test('exact-value targets and body requirements', () => {
+  const t = { ...challengeTargets({ targets: { cost: { v: base.cost + 1 }, range: { v: base.range + 1 } } }) };
+  const chk = checkTargets(base, t);
+  assert.equal(chk.total, 2);
+  assert.equal(chk.met, 1, 'cost met, range just missed');
+  const withBody = checkTargets(base, { ...t, bodies: ['pickup'] });
+  assert.equal(withBody.total, 3);
+  assert.equal(withBody.list.find((x) => x.metric.id === 'body').ok, false);
+  assert.equal(checkTargets(base, { ...t, bodies: [DEFAULT_DESIGN.body] }).list.find((x) => x.metric.id === 'body').ok, true);
+});
+
+test('bonus challenges: each can be won in more than one way, and they get harder 1 to 10', () => {
+  const all = allDesigns().map((d) => ({ d, s: summarize(runAllTests(d)) })).filter((x) => x.s.keptUp);
+  let prev = Infinity;
+  BONUS.forEach((b, i) => {
+    const t = challengeTargets(b);
+    const wins = all.filter((x) => { const c = checkTargets(x.s, t); return c.met === c.total; });
+    const kinds = new Set(wins.map((x) => `${x.d.body} ${x.d.motor} ${x.d.drive}`));
+    assert.ok(wins.length >= 5, `bonus ${i + 1} (${b.id}): only ${wins.length} winning cars`);
+    assert.ok(kinds.size >= 2, `bonus ${i + 1} (${b.id}): only ${kinds.size} kind of car wins`);
+    assert.ok(wins.length < prev, `bonus ${i + 1} (${wins.length} winners) should be harder than bonus ${i} (${prev})`);
+    if (t.bodies) assert.ok(wins.every((x) => t.bodies.includes(x.d.body)), `bonus ${i + 1}: body rule`);
+    prev = wins.length;
+  });
 });

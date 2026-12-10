@@ -102,7 +102,10 @@ body[data-view="view-track"] .steps button { pointer-events: none; }
 .steps { position: relative; }
 .steps button { min-width: 7rem; }
 /* challenge 1, challenge 2, our own car: at the left of the step bar */
-.missions { position: absolute; left: .6rem; top: 50%; transform: translateY(-50%); display: flex; gap: .3rem; }
+.missions { display: flex; gap: .3rem; }
+/* challenge buttons on the left; the 4 steps centred in the space that's left */
+.steps > button[data-go="view-plan"] { margin-left: auto; }
+.steps > button[data-go="view-results"] { margin-right: auto; }
 .steps .missions button.mission { min-width: 0; min-height: 2.2rem; padding: .2rem .55rem; font-size: .84rem; font-weight: 700; white-space: nowrap; }
 .steps .missions button.mission[aria-pressed="true"] { background: #2e2512; color: var(--yellow); }
 
@@ -114,6 +117,24 @@ body[data-view="view-track"] .steps button { pointer-events: none; }
 .tgt.fixed .stars-big .stars { font-size: 1.3rem; letter-spacing: 2px; }
 #plan-challenge, #plan-own { display: flex; flex-direction: column; gap: .5rem; }
 .btn-row .next-mission { background: var(--good); border-color: var(--good); color: #052; }
+.tgt.fixed .exact { color: var(--yellow); font-weight: 800; font-size: 1.05rem; white-space: nowrap; }
+.tgt.fixed.must { border: 2px solid var(--yellow-dim); }
+.res .val { font-weight: 700; color: var(--text); }
+.steps .missions button.bonus-btn:not(:disabled) { border-color: var(--yellow-dim); }
+
+/* level select (bonus challenges) */
+.levels-dialog { max-width: 56rem; width: 92vw; }
+.level-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: .5rem; margin: .6rem 0; }
+.level { display: flex; flex-direction: column; align-items: center; text-align: center; gap: .1rem; padding: .5rem .4rem; min-height: 9rem; position: relative; }
+.level .level-num { position: absolute; top: .3rem; left: .45rem; font-weight: 800; color: var(--yellow); }
+.level .level-icon { font-size: 2rem; line-height: 1.2; }
+.level b { font-size: .95rem; }
+.level .mini { margin: 0; font-size: .76rem; line-height: 1.2; }
+.level .level-diff { color: var(--bad); letter-spacing: 2px; font-size: .8rem; margin-top: auto; }
+.level .level-diff .off { color: #444; }
+.level.done { border-color: var(--good); }
+.level.done .level-num { color: var(--good); }
+@media (max-width: 640px) { .level-grid { grid-template-columns: repeat(2, 1fr); } }
 .btn-row .big-btn { font-size: 1.05rem; min-height: 2.75rem; padding: .35rem .9rem; }
 .btn-row button { padding: .3rem .7rem; }
 
@@ -235,6 +256,9 @@ input[type="color"] {
 .tc td.goal { color: var(--yellow); }
 .tc td.now { text-align: right; }
 .tc td.now .mark { display: inline-block; width: 1.1em; text-align: center; }
+.tc .num-b { color: var(--muted); font-size: .8rem; }
+.tc .val { font-size: .82rem; font-weight: 700; }
+.tc td.goal .val { color: var(--yellow); }
 .tc .stars { font-size: .85rem; letter-spacing: 0; }
 .tc tr.off td { color: #888; }
 .target-card .mini { margin: .1rem 0 0; font-size: .8rem; }
@@ -369,8 +393,9 @@ dd { margin: 0 0 0 .9rem; }
   .missions { position: static; transform: none; width: 100%; justify-content: center; }
 }
 @media (min-width: 1001px) and (max-width: 1250px) {
-  /* not much room beside the steps: show only the icons of the challenges */
-  .steps { justify-content: flex-end; }
+  /* not much room beside the challenge buttons: drop the arrows between steps */
+  .steps .arrow { display: none; }
+  .steps button { min-width: 6rem; }
 }
 @media (max-width: 640px) {
   .targets { grid-template-columns: 1fr; }

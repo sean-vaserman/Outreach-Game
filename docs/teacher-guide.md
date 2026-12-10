@@ -19,12 +19,14 @@ Engineers design a car for a certain kind of driver. They can't make a car that 
 | 15 min | **Challenge 2: Camping trip.** It unlocks when Challenge 1 is done. The Charles family needs 5 seats, room for bags, a long range, and to tow their boat up a mountain. |
 | 15 min | **Our own car.** Unlocks after Challenge 2. Groups decide who their car is for, give each target 0 to 5 stars, then build and test. |
 | 5 min | **Share.** Groups press **💾 Final car**, print, and tell the class who their car is for and what they gave up. |
+| Extra | **🏆 Bonus challenges.** Fast groups unlock 10 harder customers (top left, after "Our own car"). The targets are exact numbers and some customers need a certain body. Great for early finishers or a second session. |
 
 The challenge buttons are at the top left (🍕 1 Pizza, 🏕️ 2 Camping, ⭐ Our own). A green **Next** button appears on the Results screen when a challenge is done.
 
 **About the challenges:** about 3 of every 100 possible cars win each one, in 15 or more different combinations of body, motor size and number of motors. Groups won't stumble on a winner by luck, but there is more than one right answer. If a group is stuck, ask: "Which target are you missing? Which part of the car changes that number?"
 
 ## Discussion questions
+- Why does a tiny car with huge motors and a huge battery cost so much? *(Squeezing big parts into a small body needs special parts and extra cooling. Look for "Tight fit" in the price.)*
 - Pizza: why does a small, sleek car win? *(Light and low drag = little energy, and small parts are cheap.)*
 - Camping: why can't a 2-door car pull the boat, even with big motors? *(A trailer much heavier than the car pushes it around. A car has to be heavy enough to control what it tows.)*
 - Did your own car hit every target? What did you have to give up?
